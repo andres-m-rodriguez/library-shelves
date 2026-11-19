@@ -40,6 +40,19 @@ function fieldValues(node: Node, field: FilterField): string[] {
                return [];
          }
       }
+      case "folder": {
+         const { folder } = node;
+         switch (field) {
+            case "any":
+               return texts(folder.name, folder.path, folder.meta.description);
+            case "color":
+               return texts(folder.meta.color);
+            case "cat":
+               return texts(folder.card.meta.category);
+            default:
+               return [];
+         }
+      }
       case "category": {
          const { category } = node;
          switch (field) {

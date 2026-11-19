@@ -1,8 +1,58 @@
 import type * as vscode from "vscode";
-import { BACKGROUND_KEY, CATEGORIES_KEY, FILE_TYPES_KEY, GRAPH_KEY, SCHEMA_KEY, type Card, type Category, type Lesson, type LessonMeta } from "../contracts";
-import { isCardMeta, isCategoryMeta, openForEdit } from "./jsonDocument";
+import { BACKGROUND_KEY, CATEGORIES_KEY, FILE_TYPES_KEY, GRAPH_KEY, SCHEMA_KEY, type Card, type Category, type Lesson, type LessonFolder, type LessonMeta } from "../contracts";
+import { contentsCategory, isContentsKey, normalizeFolderPath } from "./cardContents";
+import { isCardMeta, isCategoryMeta, openForEdit, type JsonDocument } from "./jsonDocument";
 
-export async function writeLessonOrder(jsonUri: vscode.Uri, cardKey: string, orderedNames: string[]): Promise<void> {
+export interface FolderMove {
+   names: Set<string>;
+   folder: string;
+}
+
+export function ensureCardEntry(doc: JsonDocument, cardKey: string): boolean {
+   const existing = doc.data()[cardKey];
+   if (isCardMeta(existing)) {
+      return true;
+   }
+   if (existing !== undefined || !isContentsKey(cardKey)) {
+      return false;
+   }
+   const entry = { category: contentsCategory(cardKey) };
+   doc.set([cardKey], entry);
+   return true;
+}
+
+export function ensureFolderEntry(doc: JsonDocument, cardKey: string, folderPath: string): number {
+   ensureCardEntry(doc, cardKey);
+   const card = doc.data()[cardKey];
+   if (!isCardMeta(card)) {
+      return -1;
+   }
+   const folders = card.folders ?? [];
+   const wanted = folderPath.toLowerCase();
+   const index = folders.findIndex((folder) => normalizeFolderPath(folder.name).toLowerCase() === wanted);
+   if (index >= 0) {
+      return index;
+   }
+   doc.set([cardKey, "folders", -1], { name: folderPath });
+   return folders.length;
+}
+
+export function ensureLessonEntry(doc: JsonDocument, cardKey: string, name: string): number {
+   ensureCardEntry(doc, cardKey);
+   const card = doc.data()[cardKey];
+   if (!isCardMeta(card)) {
+      return -1;
+   }
+   const lessons = card.lessons ?? [];
+   const index = lessons.findIndex((lesson) => lesson.name === name);
+   if (index >= 0) {
+      return index;
+   }
+   doc.set([cardKey, "lessons", -1], { name });
+   return lessons.length;
+}
+
+export async function writeLessonOrder(jsonUri: vscode.Uri, cardKey: string, orderedNames: string[], move?: FolderMove): Promise<void> {
    const opened = await openForEdit(jsonUri);
    if (!opened) {
       return;
@@ -28,8 +78,21 @@ export async function writeLessonOrder(jsonUri: vscode.Uri, cardKey: string, ord
       }
    }
 
-   const lessons = orderedNames.map((name, i) => ({ ...(pool.get(name) ?? { name }), name, order: i + 1 }));
-   if (isCardMeta(data[cardKey])) {
+   const lessons = orderedNames.map((name, i) => {
+      const lesson: LessonMeta = { ...(pool.get(name) ?? { name }), name, order: i + 1 };
+      if (move && move.names.has(name)) {
+         delete lesson.folder;
+         if (move.folder) {
+            lesson.folder = move.folder;
+         }
+      }
+      return lesson;
+   });
+   const own = data[cardKey];
+   const hidden = isCardMeta(own) ? (own.lessons ?? []).filter((lesson) => lesson.hidden === true && !wanted.has(lesson.name)) : [];
+   lessons.push(...hidden);
+   const hasEntry = isCardMeta(data[cardKey]) || ensureCardEntry(doc, cardKey);
+   if (hasEntry) {
       doc.set([cardKey, "lessons"], lessons);
    } else {
       doc.set([cardKey], { lessons });
@@ -73,8 +136,7 @@ export async function writeLessonDate(lesson: Lesson, date: string): Promise<voi
    if (!opened) {
       return;
    }
-   const card = opened.data[lesson.card.key];
-   const index = isCardMeta(card) ? (card.lessons ?? []).findIndex((l) => l.name === lesson.meta.name) : -1;
+   const index = ensureLessonEntry(opened.doc, lesson.card.key, lesson.meta.name);
    if (index < 0) {
       return;
    }
@@ -88,6 +150,19 @@ export async function writeCardIcon(card: Card, icon: string | undefined): Promi
       return;
    }
    opened.doc.set([card.key, "icon"], icon);
+   await opened.doc.save();
+}
+
+export async function writeFolderIcon(folder: LessonFolder, icon: string | undefined): Promise<void> {
+   const opened = await openForEdit(folder.card.jsonUri);
+   if (!opened) {
+      return;
+   }
+   const index = ensureFolderEntry(opened.doc, folder.card.key, folder.path);
+   if (index < 0) {
+      return;
+   }
+   opened.doc.set([folder.card.key, "folders", index, "icon"], icon);
    await opened.doc.save();
 }
 

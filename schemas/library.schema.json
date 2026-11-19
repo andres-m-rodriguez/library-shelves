@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "library.schema.json",
   "title": "Library",
-  "description": "Each key is a file, relative to this library.json. Any file type can be a card. It may belong to a category and lists the lessons that belong to it. Comments and trailing commas are allowed.",
+  "description": "Each key is a file or folder, relative to this library.json. Any file type or folder can be a card. It may belong to a category and lists the lessons that belong to it. The files inside a folder card are lessons without being listed. Comments and trailing commas are allowed.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -68,6 +68,12 @@
       }
     }
   },
+  "patternProperties": {
+    "^\\$contents:": {
+      "$ref": "#/definitions/card",
+      "description": "What sits directly under a category, without a card around it. The key is $contents: followed by the category name. Its lessons and folders show next to the cards of that category."
+    }
+  },
   "additionalProperties": {
     "$ref": "#/definitions/card"
   },
@@ -96,7 +102,7 @@
     },
     "card": {
       "type": "object",
-      "description": "A card, any file next to library.json: where it sits and which lessons belong to it.",
+      "description": "A card, any file or folder next to library.json: where it sits and which lessons belong to it.",
       "additionalProperties": false,
       "properties": {
         "category": {
@@ -125,7 +131,7 @@
         },
         "lessons": {
           "type": "array",
-          "description": "The files that belong to this card.",
+          "description": "The files that belong to this card. A folder card also shows the files inside it without listing them here; an entry here adds details to such a file or hides it.",
           "items": {
             "$ref": "#/definitions/lesson"
           }
@@ -154,6 +160,18 @@
             "y": {
               "type": "number"
             }
+          }
+        },
+        "date": {
+          "type": "string",
+          "description": "The day this was written, as YYYY-MM-DD. Shown in the row and the hover when the row includes the date part.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "folders": {
+          "type": "array",
+          "description": "Folders inside this card that group its lessons. A folder with a path is a directory on disk whose files are lessons; one without is virtual and holds the lessons that name it in their folder.",
+          "items": {
+            "$ref": "#/definitions/folder"
           }
         }
       },
@@ -221,6 +239,22 @@
         },
         "row": {
           "$ref": "#/definitions/row"
+        },
+        "dependsOn": {
+          "type": "array",
+          "description": "The lessons of this card that come before this one, by their name. Shown in the hover and drawn as arrows in the lesson graph.",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "folder": {
+          "type": "string",
+          "description": "The folder inside the card that holds this lesson, for example Lessons or Lessons/Basics. A name that is not declared under folders makes a virtual folder."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "true keeps a file that sits in a card folder or a folder on disk out of the Library view."
         }
       },
       "defaultSnippets": [
@@ -239,6 +273,58 @@
             "title": "${3}",
             "description": "${4}",
             "color": "${5|red,orange,yellow,green,blue,purple,gray|}"
+          }
+        }
+      ]
+    },
+    "folder": {
+      "type": "object",
+      "description": "A folder inside a card. Nesting comes from slashes in the name.",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The folder as shown in the card. Slashes nest it, for example Lessons/Basics.",
+          "examples": [
+            "Lessons"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "A directory, relative to library.json. When set, the folder is that directory and its files are lessons. Leave it out for a virtual folder."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Position among the folders next to it. Lower comes first. Folders without an order go after those with one, sorted by name.",
+          "minimum": 0
+        },
+        "description": {
+          "type": "string",
+          "description": "Shown next to the folder name."
+        },
+        "color": {
+          "$ref": "#/definitions/color"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Icon for the folder: an icon id from the active icon theme, or a codicon like $(folder-library)."
+        }
+      },
+      "defaultSnippets": [
+        {
+          "label": "Virtual folder",
+          "body": {
+            "name": "${1:Lessons}"
+          }
+        },
+        {
+          "label": "Folder on disk",
+          "body": {
+            "name": "${1:Lessons}",
+            "path": "${2:lessons}"
           }
         }
       ]
@@ -269,6 +355,11 @@
         },
         "row": {
           "$ref": "#/definitions/row"
+        },
+        "date": {
+          "type": "string",
+          "description": "The day this was written, as YYYY-MM-DD. Shown in the row and the hover when the row includes the date part.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         }
       },
       "defaultSnippets": [
@@ -290,6 +381,7 @@
         "editDetails",
         "openCard",
         "addLesson",
+        "showGraph",
         "addCard",
         "newCardFile",
         "rename",
@@ -397,7 +489,7 @@
     },
     "row": {
       "type": "object",
-      "description": "How the row looks in the Library view. Anything left out is inherited from the card, then the category, then the file type.",
+      "description": "How the row looks in the Library view. Anything left out is inherited from the card, then the category, then the file type. On a card or category, applyTo says whether it covers the row itself, the rows inside, or both.",
       "additionalProperties": false,
       "properties": {
         "label": {
@@ -418,6 +510,15 @@
         },
         "date": {
           "$ref": "#/definitions/dateFormat"
+        },
+        "applyTo": {
+          "type": "string",
+          "enum": [
+            "all",
+            "self",
+            "children"
+          ],
+          "description": "On a card or category: all (default) applies to it and everything inside; self applies only to its own row; children applies only to the rows inside it."
         }
       },
       "defaultSnippets": [

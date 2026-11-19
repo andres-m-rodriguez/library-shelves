@@ -25,6 +25,7 @@
       searching: false,
       viewBeforeSearch: null,
       frame: 0,
+      scope: "cards",
    };
 
    const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -126,6 +127,16 @@
 
    function render(app, host) {
       const model = app.model();
+      const scope = app.scope ? app.scope() : "cards";
+      const noun = app.noun || "card";
+      if (last.scope !== scope) {
+         cancelAnimationFrame(last.frame);
+         last.positions = new Map();
+         last.view = null;
+         last.searching = false;
+         last.viewBeforeSearch = null;
+         last.scope = scope;
+      }
       const options = model.graph || { direction: "down", edges: "curved" };
       const style = SIZES[app.cardStyle()] ? app.cardStyle() : "classic";
       const size = SIZES[style];
@@ -135,7 +146,7 @@
       host.replaceChildren();
       if (!entries.length) {
          app.setCount("");
-         host.append(app.notice("No cards to draw.", "Add cards on the Shelves page, or change the filters."));
+         host.append(app.notice(`No ${noun}s to draw.`, app.emptyHint || "Add cards on the Shelves page, or change the filters."));
          return;
       }
 
@@ -181,7 +192,7 @@
          spread(neededBy);
       }
       const shown = (key) => !visible || visible.has(key);
-      app.setCount(visible ? `${visible.size} of ${app.plural(entries.length, "card")}` : app.plural(entries.length, "card"));
+      app.setCount(visible ? `${visible.size} of ${app.plural(entries.length, noun)}` : app.plural(entries.length, noun));
 
       // While searching, what is left is arranged afresh as a tidy tree, ignoring dragged
       // places. Clearing the search puts every card back where it was.
@@ -270,9 +281,9 @@
          if (color) {
             node.style.setProperty("--accent", color);
          }
-         node.title = [card.label, card.description, "Click to open. Drag to move. Drag the dot onto a card that builds on this one."].filter(Boolean).join("\n");
+         node.title = [card.label, card.description, `Click to open. Drag to move. Drag the dot onto a ${noun} that builds on this one.`].filter(Boolean).join("\n");
 
-         const lessons = card.lessons.length ? app.plural(card.lessons.length, "lesson") : "No lessons";
+         const lessons = app.subtitle ? app.subtitle(card) : card.lessons.length ? app.plural(card.lessons.length, "lesson") : "No lessons";
          if (style === "cover") {
             node.append(app.el("div", "gnode-initial", (card.label.trim()[0] || "?").toUpperCase()), app.el("div", "gnode-title", card.label));
          } else if (style === "reveal") {
@@ -452,8 +463,8 @@
          return node;
       };
       tools.append(
-         app.button("btn", "Fit", "Fit every card in view", fit),
-         app.button("btn", "Auto Layout", "Forget dragged positions and arrange the cards again", () => {
+         app.button("btn", "Fit", `Fit every ${noun} in view`, fit),
+         app.button("btn", "Auto Layout", `Forget dragged positions and arrange the ${noun}s again`, () => {
             fitNext = true;
             app.post({ type: "resetLayout" });
             // Nothing was saved yet when no card had been dragged, so no update comes back.
@@ -472,7 +483,7 @@
 
       page.append(graph, tools);
       if (!edgeCount) {
-         page.append(app.el("div", "graph-hint", "No card depends on another yet. Hover a card and drag its dot onto the card that builds on it, or right-click a card and choose Set Dependencies."));
+         page.append(app.el("div", "graph-hint", `No ${noun} depends on another yet. Hover a ${noun} and drag its dot onto the ${noun} that builds on it, or right-click a ${noun} and choose Set Dependencies.`));
       }
       host.append(page);
 

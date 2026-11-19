@@ -64,6 +64,8 @@ export interface ShelfLesson {
    color: string;
    exists: boolean;
    runnable: boolean;
+   dependsOn: string[];
+   folder: string;
 }
 
 export interface ShelfCard {
@@ -126,6 +128,8 @@ export type ShelfMessage =
    | { type: "resetLayout" }
    | { type: "link"; prerequisite: string; card: string }
    | { type: "unlink"; prerequisite: string; card: string }
+   | { type: "lessonLink"; card: string; prerequisite: string; lesson: string }
+   | { type: "lessonUnlink"; card: string; prerequisite: string; lesson: string }
    | { type: "graphDirection"; value: GraphDirection }
    | { type: "graphEdges"; value: GraphEdges }
    | { type: "action"; action: ShelfAction; ref: ShelfRef };

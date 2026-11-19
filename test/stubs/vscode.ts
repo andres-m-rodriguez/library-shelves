@@ -79,6 +79,9 @@ export class ThemeColor {
 }
 
 export class ThemeIcon {
+   static readonly File = new ThemeIcon("file");
+   static readonly Folder = new ThemeIcon("folder");
+
    readonly id: string;
    readonly color: ThemeColor | undefined;
 
@@ -169,6 +172,7 @@ interface StoredFile {
 }
 
 const files = new Map<string, StoredFile>();
+const folders = new Set<string>();
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -177,8 +181,56 @@ export function seedFile(fsPath: string, text: string, mtime?: number): void {
    files.set(fsPath, { text, mtime: stamp });
 }
 
+export function seedFolder(fsPath: string): void {
+   folders.add(fsPath);
+}
+
 export function resetFiles(): void {
    files.clear();
+   folders.clear();
+}
+
+function firstSegmentBelow(prefix: string, fsPath: string): string | undefined {
+   if (!fsPath.startsWith(prefix)) {
+      return undefined;
+   }
+   const remainder = fsPath.slice(prefix.length);
+   const slashAt = remainder.indexOf("/");
+   return slashAt < 0 ? remainder : remainder.slice(0, slashAt);
+}
+
+function isNested(prefix: string, fsPath: string): boolean {
+   const remainder = fsPath.slice(prefix.length);
+   return remainder.includes("/");
+}
+
+function childrenOf(uri: Uri): [string, FileType][] {
+   const prefix = `${uri.fsPath}/`;
+   const types = new Map<string, FileType>();
+   for (const folder of folders) {
+      const name = firstSegmentBelow(prefix, folder);
+      if (name !== undefined && name !== "") {
+         types.set(name, FileType.Directory);
+      }
+   }
+   for (const file of files.keys()) {
+      const name = firstSegmentBelow(prefix, file);
+      if (name === undefined || name === "") {
+         continue;
+      }
+      const type = isNested(prefix, file) ? FileType.Directory : FileType.File;
+      const existing = types.get(name);
+      types.set(name, existing === undefined ? type : existing | type);
+   }
+   const entries = [...types.entries()];
+   return entries.sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function isKnownFolder(uri: Uri): boolean {
+   if (folders.has(uri.fsPath)) {
+      return true;
+   }
+   return childrenOf(uri).length > 0;
 }
 
 export function fileText(fsPath: string): string | undefined {
@@ -193,12 +245,26 @@ function missing(uri: Uri): Error {
 
 const fs = {
    async stat(uri: Uri): Promise<FileStat> {
+      if (folders.has(uri.fsPath)) {
+         return { type: FileType.Directory, ctime: 0, mtime: 0, size: 0 };
+      }
       const stored = files.get(uri.fsPath);
       if (stored === undefined) {
          throw missing(uri);
       }
       const size = encoder.encode(stored.text).byteLength;
       return { type: FileType.File, ctime: stored.mtime, mtime: stored.mtime, size };
+   },
+
+   async readDirectory(uri: Uri): Promise<[string, FileType][]> {
+      if (!isKnownFolder(uri)) {
+         throw missing(uri);
+      }
+      return childrenOf(uri);
+   },
+
+   async createDirectory(uri: Uri): Promise<void> {
+      folders.add(uri.fsPath);
    },
 
    async readFile(uri: Uri): Promise<Uint8Array> {
@@ -219,8 +285,17 @@ const fs = {
    },
 };
 
+async function findFiles(pattern: string): Promise<Uri[]> {
+   const last = pattern.slice(pattern.lastIndexOf("/") + 1);
+   const wanted = last.startsWith("{") && last.endsWith("}") ? last.slice(1, -1).split(",") : [last];
+   const matches = (base: string) => wanted.some((name) => (name.startsWith("*") ? base.endsWith(name.slice(1)) : base === name));
+   const paths = [...files.keys()].filter((fsPath) => matches(fsPath.slice(fsPath.lastIndexOf("/") + 1)));
+   return paths.sort().map((fsPath) => Uri.file(fsPath));
+}
+
 export const workspace = {
    fs,
+   findFiles,
    workspaceFolders: undefined as { uri: Uri; name: string; index: number }[] | undefined,
 };
 

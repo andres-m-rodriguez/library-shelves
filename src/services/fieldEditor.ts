@@ -28,7 +28,7 @@ export const ALL_FIELDS: FieldSpec[] = [
    { field: "description", label: "Description", icon: "note", hint: "One or two sentences, shown after the title" },
    { field: "tags", label: "Tags", icon: "tag", hint: "Comma separated labels" },
    { field: "date", label: "Date", icon: "calendar", hint: "YYYY-MM-DD, the day it was written" },
-   { field: "order", label: "Order", icon: "list-ordered", hint: "Position under the card. Lower comes first" },
+   { field: "order", label: "Order", icon: "list-ordered", hint: "Position among its siblings. Lower comes first" },
    { field: "color", label: "Color", icon: "symbol-color", hint: "Row color in the Library view" },
 ];
 

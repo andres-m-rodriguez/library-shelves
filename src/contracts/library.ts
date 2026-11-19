@@ -14,6 +14,7 @@ export function isLibraryFile(fsPath: string): boolean {
 }
 export const CATEGORIES_KEY = "$categories";
 export const SCHEMA_KEY = "$schema";
+export const CONTENTS_PREFIX = "$contents:";
 
 export interface LessonMeta {
    name: string;
@@ -25,6 +26,18 @@ export interface LessonMeta {
    date?: string;
    preview?: PreviewValue;
    row?: RowSetting;
+   dependsOn?: string[];
+   folder?: string;
+   hidden?: boolean;
+}
+
+export interface FolderMeta {
+   name: string;
+   path?: string;
+   order?: number;
+   description?: string;
+   color?: string;
+   icon?: string;
 }
 
 export interface CardMeta {
@@ -32,9 +45,11 @@ export interface CardMeta {
    order?: number;
    title?: string;
    description?: string;
+   date?: string;
    color?: string;
    icon?: string;
    lessons?: LessonMeta[];
+   folders?: FolderMeta[];
    preview?: PreviewValue;
    row?: RowSetting;
    dependsOn?: string[];
@@ -46,6 +61,7 @@ export interface CategoryMeta {
    color?: string;
    order?: number;
    description?: string;
+   date?: string;
    preview?: PreviewValue;
    row?: RowSetting;
 }

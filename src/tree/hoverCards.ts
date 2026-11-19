@@ -1,14 +1,16 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import type { Card, Category, Day, HoverAction, HoverRef, Lesson, Node, PreviewConfig } from "../contracts";
+import type { Card, Category, Day, HoverAction, HoverRef, Lesson, LessonFolder, Node, PreviewConfig } from "../contracts";
+import { categoryLessonCount, lessonCount } from "../library/cardContents";
 import { dayLabel, longDate } from "../dates";
-import { actionLabel, lessonActionsFor, showsAnything, visibleActions } from "../library/preview";
+import { actionLabel, cardActionsFor, lessonActionsFor, showsAnything, visibleActions } from "../library/preview";
 import { parsers } from "../parsers";
 
 export const HOVER_ACTION_COMMAND = "library.hoverAction";
 
 const EXCERPT_LINES = 8;
 const EXCERPT_CHARS = 320;
+const FOLDER_ENTRIES = 8;
 const CODE_LANGUAGES: Record<string, string> = {
    ".cs": "csharp",
    ".ts": "typescript",
@@ -27,8 +29,8 @@ interface Excerpt {
 }
 
 const LESSON_LINKS: HoverAction[] = ["run", "open", "editDetails", "openCard", "setColor", "configurePreview"];
-const CARD_LINKS: HoverAction[] = ["open", "addLesson", "editDetails", "moveToCategory", "setIcon", "setColor", "configurePreview"];
-const CATEGORY_LINKS: HoverAction[] = ["addCard", "newCardFile", "rename", "setIcon", "setColor", "configurePreview"];
+const CARD_LINKS: HoverAction[] = ["run", "open", "addLesson", "showGraph", "editDetails", "moveToCategory", "setIcon", "setColor", "configurePreview"];
+const CATEGORY_LINKS: HoverAction[] = ["addCard", "newCardFile", "rename", "editDetails", "setIcon", "setColor", "configurePreview"];
 
 export class HoverCards {
    private readonly excerpts = new Map<string, Excerpt>();
@@ -36,6 +38,9 @@ export class HoverCards {
    async build(node: Node, config: PreviewConfig): Promise<vscode.MarkdownString | undefined> {
       if (node.kind === "day") {
          return this.day(node.day);
+      }
+      if (node.kind === "folder") {
+         return this.folder(node.folder);
       }
       if (!showsAnything(config, node.kind)) {
          return undefined;
@@ -66,7 +71,8 @@ export class HoverCards {
          }
       }
 
-      const allowed = lessonActionsFor(lesson.uri.fsPath).filter((action) => LESSON_LINKS.includes(action));
+      const hasCard = lesson.card.categoryContents !== true;
+      const allowed = lessonActionsFor(lesson.uri.fsPath).filter((action) => LESSON_LINKS.includes(action) && (hasCard || action !== "openCard"));
       const links = linksFor(allowed, visibleActions(config, "lesson"), ref);
       if (links) {
          sections.push(links);
@@ -83,7 +89,14 @@ export class HoverCards {
          sections.push(cardSummary(card));
       }
 
-      if (config.code) {
+      if (config.code && card.isFolder) {
+         const listing = await folderListing(card.uri);
+         if (listing) {
+            sections.push(listing);
+         }
+      }
+
+      if (config.code && !card.isFolder) {
          const excerpt = await this.excerpt(card.uri);
          if (excerpt) {
             const section = parsers.fileName.isMarkdown(card.name) ? quotedMarkdown(excerpt) : codeBlock(excerpt, languageOf(card.uri));
@@ -93,7 +106,8 @@ export class HoverCards {
          }
       }
 
-      const links = linksFor(CARD_LINKS, visibleActions(config, "card"), ref);
+      const allowed = cardActionsFor(card.uri.fsPath, card.isFolder).filter((action) => CARD_LINKS.includes(action));
+      const links = linksFor(allowed, visibleActions(config, "card"), ref);
       if (links) {
          sections.push(links);
       }
@@ -120,6 +134,23 @@ export class HoverCards {
       }
 
       return assemble(sections);
+   }
+
+   private folder(folder: LessonFolder): vscode.MarkdownString {
+      const md = markdown();
+      const icon = folder.physical ? "$(file-directory)" : "$(folder)";
+      md.appendMarkdown(`${icon} **${escape(folder.name)}**`);
+      if (folder.meta.description) {
+         md.appendMarkdown(`\n\n${escape(folder.meta.description)}`);
+      }
+      const kind = folder.physical
+         ? `Folder on disk${folder.uri ? `: ${escape(folder.uri.fsPath)}` : ""}${folder.exists ? "" : " (missing)"}`
+         : "Virtual folder, kept only in the library file";
+      const facts = [`$(book) ${escape(folder.card.name)}`, `$(list-unordered) ${plural(lessonCount(folder), "lesson")}`];
+      md.appendMarkdown(`\n\n${facts.join(" &nbsp; ")}  \n${kind}`);
+      const hint = folder.physical ? "Its files are lessons. Move files on disk to change what is in it." : "Drop a lesson here to move it into this folder.";
+      md.appendMarkdown(`\n\n---\n\n${hint}`);
+      return md;
    }
 
    private day(day: Day): vscode.MarkdownString {
@@ -188,8 +219,25 @@ function lessonSummary(lesson: Lesson): string {
    if (card.meta.category) {
       facts.push(`$(folder) ${escape(card.meta.category)}`);
    }
+   if (lesson.folderPath) {
+      facts.push(`$(folder-opened) ${escape(lesson.folderPath)}`);
+   }
 
    const details: string[] = [];
+   const known = new Set(card.lessons.map((other) => other.meta.name));
+   const dependsOn = meta.dependsOn ?? [];
+   if (dependsOn.length) {
+      const names = dependsOn.map((name) => {
+         const shown = escape(path.basename(name));
+         return known.has(name) ? shown : `$(warning) ${shown} (missing)`;
+      });
+      details.push(`$(type-hierarchy) Depends on ${names.join(", ")}`);
+   }
+   const dependents = card.lessons.filter((other) => (other.meta.dependsOn ?? []).includes(meta.name));
+   if (dependents.length) {
+      const names = dependents.map((other) => escape(path.basename(other.meta.name)));
+      details.push(`$(type-hierarchy-sub) Needed by ${names.join(", ")}`);
+   }
    if (meta.tags?.length) {
       const chips = meta.tags.map((tag) => `$(tag) ${escape(tag)}`);
       details.push(chips.join(" &nbsp; "));
@@ -216,7 +264,8 @@ function cardSummary(card: Card): string {
    const { meta } = card;
    const parts: string[] = [];
 
-   let head = `$(book) **${escape(card.name)}**`;
+   const icon = card.isFolder ? "$(file-directory)" : "$(book)";
+   let head = `${icon} **${escape(card.name)}**`;
    if (meta.title) {
       head += ` &nbsp; ${escape(meta.title)}`;
    }
@@ -230,6 +279,11 @@ function cardSummary(card: Card): string {
       facts.push(`$(folder) ${escape(meta.category)}`);
    }
    facts.push(`$(list-unordered) ${plural(card.lessons.length, "lesson")}`);
+   if (meta.date) {
+      facts.push(`$(calendar) ${longDate(meta.date)}`);
+   } else {
+      facts.push(`$(calendar) ${dayLabel(card.day)} (file date)`);
+   }
    if (meta.icon) {
       facts.push(`$(symbol-misc) ${escape(meta.icon)}`);
    }
@@ -251,8 +305,11 @@ function categorySummary(category: Category): string {
    if (meta.description) {
       parts.push(escape(meta.description));
    }
-   const lessonCount = category.cards.reduce((sum, card) => sum + card.lessons.length, 0);
+   const lessonCount = categoryLessonCount(category);
    const facts: string[] = [`$(book) ${plural(category.cards.length, "card")}`, `$(list-unordered) ${plural(lessonCount, "lesson")}`];
+   if (meta.date) {
+      facts.push(`$(calendar) ${longDate(meta.date)}`);
+   }
    if (meta.icon) {
       facts.push(`$(symbol-misc) ${escape(meta.icon)}`);
    }
@@ -265,6 +322,32 @@ function categorySummary(category: Category): string {
    parts.push(facts.join(" &nbsp; "));
 
    return parts.join("\n\n");
+}
+
+async function folderListing(uri: vscode.Uri): Promise<string | undefined> {
+   let entries: [string, vscode.FileType][];
+   try {
+      entries = await vscode.workspace.fs.readDirectory(uri);
+   } catch {
+      return undefined;
+   }
+   const sorted = [...entries].sort(foldersFirstThenName);
+   const names = sorted.map(([name, type]) => (isFolderType(type) ? `${name}/` : name));
+   const shown = names.slice(0, FOLDER_ENTRIES).map(escape);
+   if (names.length > FOLDER_ENTRIES) {
+      shown.push(`and ${names.length - FOLDER_ENTRIES} more`);
+   }
+   return shown.length ? shown.join(" · ") : undefined;
+}
+
+function foldersFirstThenName(a: [string, vscode.FileType], b: [string, vscode.FileType]): number {
+   const folderA = isFolderType(a[1]) ? 0 : 1;
+   const folderB = isFolderType(b[1]) ? 0 : 1;
+   return folderA - folderB || a[0].localeCompare(b[0], [], { numeric: true });
+}
+
+function isFolderType(type: vscode.FileType): boolean {
+   return (type & vscode.FileType.Directory) !== 0;
 }
 
 function linksFor(order: HoverAction[], visible: HoverAction[], ref: HoverRef): string | undefined {

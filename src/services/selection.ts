@@ -38,8 +38,12 @@ export class Selection {
       switch (target.value.kind) {
          case "card":
             return some(target.value.card);
+         case "folder":
+            return some(target.value.folder.card);
          case "lesson":
             return some(target.value.lesson.card);
+         case "category":
+            return option(target.value.category.contents);
          default:
             return none;
       }

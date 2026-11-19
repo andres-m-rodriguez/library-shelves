@@ -81,5 +81,7 @@ function toShelfLesson(lesson: Lesson): ShelfLesson {
       color: cssColor(lesson.meta.color),
       exists: lesson.exists,
       runnable: isRunnable(lesson.uri.fsPath),
+      dependsOn: (lesson.meta.dependsOn ?? []).filter((name) => typeof name === "string"),
+      folder: lesson.folderPath,
    };
 }

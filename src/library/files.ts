@@ -32,6 +32,27 @@ export async function isDirectory(uri: vscode.Uri): Promise<boolean> {
    }
 }
 
+export async function listFolders(root: vscode.Uri, skip: Set<string>): Promise<vscode.Uri[]> {
+   const found: vscode.Uri[] = [];
+   let entries: [string, vscode.FileType][];
+   try {
+      entries = await vscode.workspace.fs.readDirectory(root);
+   } catch {
+      return found;
+   }
+   for (const [name, type] of entries) {
+      const directory = (type & vscode.FileType.Directory) !== 0;
+      if (!directory || skip.has(name.toLowerCase())) {
+         continue;
+      }
+      const child = vscode.Uri.joinPath(root, name);
+      found.push(child);
+      const nested = await listFolders(child, skip);
+      found.push(...nested);
+   }
+   return found;
+}
+
 export function toRelative(folder: string, absolute: string): string {
    return parsers.fileName.toRelative(folder, absolute);
 }
@@ -58,6 +79,25 @@ export async function applyRenames(renames: readonly Rename[]): Promise<void> {
             const moved = relocate(path.resolve(folder, lesson.name), renames);
             if (moved) {
                doc.set([key, "lessons", i, "name"], toRelative(folder, moved));
+               changed = true;
+            }
+            const dependsOn = lesson.dependsOn ?? [];
+            const renamed = dependsOn.map((name) => {
+               const target = relocate(path.resolve(folder, name), renames);
+               return target ? toRelative(folder, target) : name;
+            });
+            if (renamed.some((name, at) => name !== dependsOn[at])) {
+               doc.set([key, "lessons", i, "dependsOn"], renamed);
+               changed = true;
+            }
+         });
+         value.folders?.forEach((entry, i) => {
+            if (typeof entry.path !== "string") {
+               return;
+            }
+            const moved = relocate(path.resolve(folder, entry.path), renames);
+            if (moved) {
+               doc.set([key, "folders", i, "path"], toRelative(folder, moved));
                changed = true;
             }
          });

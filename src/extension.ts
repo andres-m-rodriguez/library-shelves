@@ -3,6 +3,8 @@ import { LIBRARY_GLOB, type Node, type ViewMode } from "./contracts";
 import { register as registerCards } from "./features/cards";
 import { register as registerCategories } from "./features/categories";
 import { register as registerFilter } from "./features/filter";
+import { register as registerFolders } from "./features/folders";
+import { register as registerGraph } from "./features/graph";
 import { register as registerHover } from "./features/hover";
 import { register as registerLessons } from "./features/lessons";
 import { register as registerRows } from "./features/rows";
@@ -44,6 +46,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
    watcher.onDidChange(scheduleLoad);
    watcher.onDidDelete(scheduleLoad);
 
+   const contentWatcher = vscode.workspace.createFileSystemWatcher("**/*", false, true, false);
+   const scheduleIfWatched = (uri: vscode.Uri) => {
+      if (tree.watchesPath(uri)) {
+         scheduleLoad();
+      }
+   };
+   contentWatcher.onDidCreate(scheduleIfWatched);
+   contentWatcher.onDidDelete(scheduleIfWatched);
+
    const view = vscode.window.createTreeView("libraryShelves", {
       treeDataProvider: tree,
       dragAndDropController: tree,
@@ -68,6 +79,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
    context.subscriptions.push(
       watcher,
+      contentWatcher,
       view,
       vscode.window.registerFileDecorationProvider(tree),
       vscode.workspace.registerTextDocumentContentProvider(SCHEMA_SCHEME, schema),
@@ -103,6 +115,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
    registerView(ctx);
    registerFilter(ctx);
    registerLessons(ctx);
+   registerFolders(ctx);
+   registerGraph(ctx);
    registerCards(ctx);
    registerCategories(ctx);
    registerRows(ctx);

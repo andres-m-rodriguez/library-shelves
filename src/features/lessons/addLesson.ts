@@ -57,20 +57,28 @@ async function candidateFiles(ctx: FeatureContext, card: Card): Promise<FileItem
       }
    }
 
-   const items: FileItem[] = [];
+   const cardFolderPrefix = card.uri.fsPath.toLowerCase() + path.sep;
+   const insideCardFolder = (lower: string) => card.isFolder && lower.startsWith(cardFolderPrefix);
+
+   const inside: FileItem[] = [];
+   const outside: FileItem[] = [];
    for (const uri of found) {
       const lower = uri.fsPath.toLowerCase();
       if (skip.has(lower) || isLibraryFile(lower)) {
          continue;
       }
       const known = option(owner.get(lower));
-      items.push({
-
-         label: known.some ? known.value.meta.name : toRelative(folder, uri.fsPath),
-         name: known.some ? known.value.meta.name : toRelative(folder, uri.fsPath),
-         description: known.some ? `in ${known.value.card.name}, will move` : "",
+      const name = known.some ? known.value.meta.name : toRelative(folder, uri.fsPath);
+      const ownDescription = insideCardFolder(lower) ? "in this folder" : "";
+      const item: FileItem = {
+         label: name,
+         name,
+         description: known.some ? `in ${known.value.card.name}, will move` : ownDescription,
          iconPath: vscode.ThemeIcon.File,
-      });
+      };
+      const bucket = insideCardFolder(lower) ? inside : outside;
+      bucket.push(item);
    }
-   return items.sort((a, b) => a.name.localeCompare(b.name, [], { numeric: true }));
+   const byName = (a: FileItem, b: FileItem) => a.name.localeCompare(b.name, [], { numeric: true });
+   return [...inside.sort(byName), ...outside.sort(byName)];
 }

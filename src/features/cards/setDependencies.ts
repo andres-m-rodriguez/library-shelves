@@ -2,6 +2,7 @@ import * as path from "path";
 import type * as vscode from "vscode";
 import type { Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
+import { isContentsKey } from "../../library/cardContents";
 import { dependencyMap, dependentsOf } from "../../library/graph";
 import { option, orElse, type Option } from "../../option";
 import { parsers } from "../../parsers";
@@ -26,7 +27,7 @@ export async function setDependencies(ctx: FeatureContext, node: Option<Node>): 
    const dependents = dependentsOf(dependencies, card.value.key);
 
    const items: Item[] = cards
-      .filter(([key]) => key !== card.value.key && !dependents.has(key))
+      .filter(([key]) => key !== card.value.key && !dependents.has(key) && !isContentsKey(key))
       .map(([key, meta]) => ({
          key,
          label: orElse(option(meta.title), path.basename(key)),

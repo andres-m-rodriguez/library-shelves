@@ -5,7 +5,7 @@ import { ALL_ACTIONS, actionLabel, lessonActionsFor, resolvePreview } from "../.
 import { none, some, type Option } from "../../option";
 import { setOption } from "../../services";
 import { jsonUriOf } from "../shared/nodes";
-import { layerIndex, pickScope, scopeLabel, settingPathOf, type Scope } from "./scopes";
+import { layerIndex, pickScope, scopeLabel, settingPathIn, type Scope } from "./scopes";
 
 type PartItem = vscode.QuickPickItem & ({ role: "summary" } | { role: "code" } | { role: "action"; action: HoverAction } | { role: "separator" });
 
@@ -17,7 +17,7 @@ export interface Parts {
 
 export async function configurePreview(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const target = ctx.selection.first(node);
-   if (!target.some || target.value.kind === "day") {
+   if (!target.some || target.value.kind === "day" || target.value.kind === "folder") {
       ctx.dialogs.info("Right-click a category, card or lesson in the Library view to configure its preview.");
       return;
    }
@@ -44,8 +44,8 @@ export async function configurePreview(ctx: FeatureContext, node: Option<Node>):
    }
    const value = choice.value.kind === "reset" ? none : previewValueOf(partsOf(choice.value.items, actions), inherited, actions);
    let located = false;
-   await ctx.library.edit(jsonUriOf(row), (doc, data) => {
-      const previewPath = settingPathOf(data, scope.value, "preview");
+   await ctx.library.edit(jsonUriOf(row), (doc) => {
+      const previewPath = settingPathIn(doc, scope.value, "preview");
       if (!previewPath.some) {
          void ctx.dialogs.warn(`${label} is no longer in ${LIBRARY_FILE}.`);
          return;

@@ -1,34 +1,40 @@
 import * as vscode from "vscode";
-import { LIBRARY_FILE, type Node, type RowConfig, type RowLabel, type RowPart, type RowSetting } from "../../contracts";
+import { LIBRARY_FILE, type Node, type RowConfig, type RowLabel, type RowPart, type RowReach, type RowSetting } from "../../contracts";
 import { dayKey } from "../../dates";
 import type { FeatureContext } from "../../extension";
 import {
    CARD_PARTS,
    DATE_FORMATS,
    DATE_TOKENS,
+   DEFAULT_REACH,
    ROW_LABEL_NAMES,
    ROW_LABELS,
    ROW_PART_NAMES,
    ROW_PARTS,
+   ROW_REACHES,
    SMART_DATE,
    dateExample,
+   reachOf,
    resolveRow,
    sanitizeRow,
 } from "../../library/rows";
 import { compact, flatMap, none, option, some, type Option } from "../../option";
 import { setOption } from "../../services";
 import { jsonUriOf } from "../shared/nodes";
-import { layerIndex, pickScope, scopeLabel, settingPathOf, type Scope } from "./scopes";
+import { layerIndex, pickScope, scopeLabel, settingPathIn, type RowNode, type Scope } from "./scopes";
 
 export type RowKey = keyof RowSetting;
 
 export type RowValue<K extends RowKey> = NonNullable<RowSetting[K]>;
 
-type HubItem = vscode.QuickPickItem & ({ role: "label" } | { role: "parts" } | { role: "date" } | { role: "inherit" } | { role: "separator" });
+type HubItem = vscode.QuickPickItem &
+   ({ role: "label" } | { role: "parts" } | { role: "date" } | { role: "reach" } | { role: "inherit" } | { role: "separator" });
 
 type LabelItem = vscode.QuickPickItem & ({ role: "label"; value: RowLabel } | { role: "inherit" } | { role: "separator" });
 
 type PartItem = vscode.QuickPickItem & { part: RowPart };
+
+type ReachItem = vscode.QuickPickItem & { reach: RowReach };
 
 type DateItem = vscode.QuickPickItem & ({ role: "pattern"; pattern: string } | { role: "custom" } | { role: "inherit" } | { role: "separator" });
 
@@ -38,6 +44,7 @@ interface RowState {
    inheritedLayers: RowSetting[];
    inherited: RowConfig;
    own: Option<RowSetting>;
+   reachNames: Option<Record<RowReach, string>>;
    todayKey: string;
 }
 
@@ -53,13 +60,27 @@ const SEPARATOR: vscode.QuickPickItem & { role: "separator" } = { role: "separat
 
 const INHERITED_SUFFIX = " (inherited)";
 
+const DEFAULT_SUFFIX = " (default)";
+
+const CARD_REACH_NAMES: Record<RowReach, string> = {
+   all: "this card and its lessons",
+   self: "only this card",
+   children: "only its lessons",
+};
+
+const CATEGORY_REACH_NAMES: Record<RowReach, string> = {
+   all: "this category and everything inside",
+   self: "only this category",
+   children: "only the cards and lessons inside",
+};
+
 const DATE_TOKEN_LIST = DATE_TOKENS.map(([token]) => token).join(", ");
 
 const DATE_TOKEN_MEANINGS = DATE_TOKENS.map(([token, meaning]) => `${token} ${meaning}`).join(", ");
 
 export async function configureRow(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const target = ctx.selection.first(node);
-   if (!target.some || target.value.kind === "day") {
+   if (!target.some || target.value.kind === "day" || target.value.kind === "folder") {
       ctx.dialogs.info("Right-click a category, card or lesson in the Library view to configure its row.");
       return;
    }
@@ -72,13 +93,14 @@ export async function configureRow(ctx: FeatureContext, node: Option<Node>): Pro
    const ownIndex = layerIndex(row, scope.value);
    const inheritedOptions = layers.slice(0, ownIndex).map((layer) => option(layer));
    const inheritedLayers = compact(inheritedOptions);
-   const ownLayer = option(layers[ownIndex]);
+   const ownLayer = ownRowOf(ctx, row, scope.value, option(layers[ownIndex]));
    const state: RowState = {
       label: scopeLabel(scope.value),
       scope: scope.value,
       inheritedLayers,
       inherited: resolveRow(inheritedLayers),
       own: flatMap(ownLayer, (layer) => option(sanitizeRow(layer))),
+      reachNames: reachNamesOf(scope.value),
       todayKey: dayKey(Date.now()),
    };
    while (true) {
@@ -118,6 +140,10 @@ export function rowValueOf(own: RowSetting, inherited: RowConfig): Option<RowSet
    if (date.some && date.value !== inherited.date) {
       setting.date = date.value;
    }
+   const applyTo = option(own.applyTo);
+   if (applyTo.some && applyTo.value !== DEFAULT_REACH) {
+      setting.applyTo = applyTo.value;
+   }
    return hasAnyKey(setting) ? some(setting) : none;
 }
 
@@ -135,6 +161,44 @@ export function sameParts(a: RowPart[], b: RowPart[]): boolean {
    return a.length === b.length && a.every((part, index) => part === b[index]);
 }
 
+function ownRowOf(ctx: FeatureContext, row: RowNode, scope: Scope, slot: Option<RowSetting>): Option<RowSetting> {
+   switch (scope.role) {
+      case "card":
+         return option(scope.card.meta.row);
+      case "lesson":
+         return option(scope.lesson.meta.row);
+      case "category":
+         return categoryRowOf(ctx, row, scope.name);
+      case "fileType":
+         return slot;
+   }
+}
+
+function categoryRowOf(ctx: FeatureContext, row: RowNode, name: string): Option<RowSetting> {
+   if (row.kind === "category") {
+      return option(row.category.meta.row);
+   }
+   const wanted = name.trim().toLowerCase();
+   const category = option(ctx.tree.categories.find((candidate) => candidate.name.trim().toLowerCase() === wanted));
+   return flatMap(category, (found) => option(found.meta.row));
+}
+
+function reachNamesOf(scope: Scope): Option<Record<RowReach, string>> {
+   switch (scope.role) {
+      case "card":
+         return some(CARD_REACH_NAMES);
+      case "category":
+         return some(CATEGORY_REACH_NAMES);
+      case "lesson":
+      case "fileType":
+         return none;
+   }
+}
+
+function currentReach(state: RowState): RowReach {
+   return state.own.some ? reachOf(state.own.value) : DEFAULT_REACH;
+}
+
 function effectiveOf(state: RowState): RowConfig {
    const ownLayers = compact([state.own]);
    return resolveRow([...state.inheritedLayers, ...ownLayers]);
@@ -150,6 +214,14 @@ function hubItems(state: RowState, effective: RowConfig): HubItem[] {
          description: `${effective.date}  ${dateExample(effective.date, state.todayKey)}${suffixOf(state.own, "date")}`,
       },
    ];
+   if (state.reachNames.some) {
+      const reachSuffix = hasKey(state.own, "applyTo") ? "" : DEFAULT_SUFFIX;
+      items.push({
+         role: "reach",
+         label: "$(type-hierarchy) Applies to",
+         description: `${state.reachNames.value[currentReach(state)]}${reachSuffix}`,
+      });
+   }
    if (state.own.some && hasAnyKey(state.own.value)) {
       items.push(SEPARATOR, { role: "inherit", label: "$(discard) Inherit everything", description: "remove this row setting" });
    }
@@ -164,6 +236,8 @@ async function editItem(ctx: FeatureContext, item: HubItem, state: RowState, eff
          return editParts(ctx, state, effective);
       case "date":
          return editDate(ctx, state, effective);
+      case "reach":
+         return editReach(ctx, state);
       case "inherit":
          return some(none);
       case "separator":
@@ -251,6 +325,26 @@ async function editDate(ctx: FeatureContext, state: RowState, effective: RowConf
    }
 }
 
+async function editReach(ctx: FeatureContext, state: RowState): Promise<Option<Option<RowSetting>>> {
+   if (!state.reachNames.some) {
+      return none;
+   }
+   const names = state.reachNames.value;
+   const current = currentReach(state);
+   const items: ReachItem[] = ROW_REACHES.map((reach) => ({
+      reach,
+      label: names[reach],
+      description: reach === current ? "current" : "",
+   }));
+   const pick = await ctx.dialogs.pick(items, { title: `Applies to, for ${state.label}`, placeHolder: "Which rows this row setting covers" });
+   if (!pick.some) {
+      return none;
+   }
+   const reach = pick.value.reach;
+   const value: Option<RowReach> = reach === DEFAULT_REACH ? none : some(reach);
+   return some(nextOwn(state, "applyTo", value));
+}
+
 async function customPattern(ctx: FeatureContext, state: RowState, effective: RowConfig): Promise<Option<string>> {
    const typed = await ctx.dialogs.input({
       title: `Date format for ${state.label}`,
@@ -269,8 +363,8 @@ function nextOwn<K extends RowKey>(state: RowState, key: K, value: Option<RowVal
 
 async function writeRow(ctx: FeatureContext, row: Node, state: RowState, value: Option<RowSetting>): Promise<boolean> {
    let located = false;
-   await ctx.library.edit(jsonUriOf(row), (doc, data) => {
-      const rowPath = settingPathOf(data, state.scope, "row");
+   await ctx.library.edit(jsonUriOf(row), (doc) => {
+      const rowPath = settingPathIn(doc, state.scope, "row");
       if (!rowPath.some) {
          void ctx.dialogs.warn(`${state.label} is no longer in ${LIBRARY_FILE}.`);
          return;

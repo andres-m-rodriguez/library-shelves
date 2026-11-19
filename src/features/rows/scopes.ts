@@ -2,13 +2,15 @@ import * as path from "path";
 import type * as vscode from "vscode";
 import { CATEGORIES_KEY, FILE_TYPES_KEY, type Card, type CardNode, type JsonPath, type Lesson, type LessonNode, type Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
+import type { JsonDocument } from "../../library/jsonDocument";
 import { extensionOf, normalizeExtension } from "../../library/preview";
 import { none, option, orElse, some, type Option } from "../../option";
 import { parsers } from "../../parsers";
 import type { Data } from "../../services";
+import { ensureListed } from "../shared/lessonEntries";
 import { categoryOf } from "../shared/nodes";
 
-export type RowNode = Exclude<Node, { kind: "day" }>;
+export type RowNode = Exclude<Node, { kind: "day" | "folder" }>;
 
 export type Scope =
    | { role: "lesson"; lesson: Lesson }
@@ -48,6 +50,14 @@ export function scopeLabel(scope: Scope): string {
    }
 }
 
+export function settingPathIn(doc: JsonDocument, scope: Scope, field: SettingField): Option<JsonPath> {
+   if (scope.role === "lesson") {
+      ensureListed(doc, scope.lesson);
+   }
+   const data = doc.data();
+   return settingPathOf(data, scope, field);
+}
+
 export function settingPathOf(data: Data, scope: Scope, field: SettingField): Option<JsonPath> {
    switch (scope.role) {
       case "lesson": {
@@ -72,7 +82,9 @@ function lessonScopes(row: LessonNode): ScopeItem[] {
    const fileName = path.basename(lesson.uri.fsPath);
    const items: ScopeItem[] = [{ role: "lesson", lesson, label: "This lesson", description: `only ${fileName}` }];
    items.push(...fileTypeScope(fileName, "every lesson of this type in this library"));
-   items.push({ role: "card", card: lesson.card, label: `Card ${lesson.card.name}`, description: "every lesson in this card" });
+   if (lesson.card.categoryContents !== true) {
+      items.push({ role: "card", card: lesson.card, label: `Card ${lesson.card.name}`, description: "every lesson in this card" });
+   }
    items.push(...categoryScope(lesson.card));
    return items;
 }

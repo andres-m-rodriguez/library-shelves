@@ -2,7 +2,20 @@ import { strict as assert } from "node:assert";
 import { describe, test } from "node:test";
 import type { RowSetting } from "../../src/contracts";
 import { dayKey, longDate, parseDay } from "../../src/dates";
-import { DATE_FORMATS, DEFAULT_ROW, SMART_DATE, formatDay, resolveRow, sanitizeRow } from "../../src/library/rows";
+import {
+   DATE_FORMATS,
+   DEFAULT_REACH,
+   DEFAULT_ROW,
+   ROW_REACHES,
+   SMART_DATE,
+   appliesToChildren,
+   appliesToSelf,
+   formatDay,
+   isRowReach,
+   reachOf,
+   resolveRow,
+   sanitizeRow,
+} from "../../src/library/rows";
 
 const MONDAY = "2026-10-19";
 const EARLY_MARCH = "2026-03-05";
@@ -250,6 +263,112 @@ describe("DATE_FORMATS", () => {
          const formatted = formatDay(MONDAY, format.pattern);
          assert.notEqual(formatted, format.pattern, format.pattern);
       }
+   });
+});
+
+describe("sanitizeRow applyTo", () => {
+   test("keeps self", () => {
+      assert.deepEqual(sanitizeRow({ applyTo: "self" }), { applyTo: "self" });
+   });
+
+   test("keeps children", () => {
+      assert.deepEqual(sanitizeRow({ applyTo: "children" }), { applyTo: "children" });
+   });
+
+   test("keeps all", () => {
+      assert.deepEqual(sanitizeRow({ applyTo: "all" }), { applyTo: "all" });
+   });
+
+   test("drops an unknown reach", () => {
+      assert.deepEqual(sanitizeRow({ applyTo: "everything" }), {});
+   });
+
+   test("drops a non-string reach", () => {
+      assert.deepEqual(sanitizeRow({ applyTo: 1 }), {});
+   });
+
+   test("keeps a valid reach next to the other keys", () => {
+      const clean = sanitizeRow({ label: "title", parts: ["date"], applyTo: "children" });
+      assert.deepEqual(clean, { label: "title", parts: ["date"], applyTo: "children" });
+   });
+});
+
+describe("reachOf", () => {
+   test("undefined reaches all", () => {
+      assert.equal(reachOf(undefined), "all");
+      assert.equal(reachOf(undefined), DEFAULT_REACH);
+   });
+
+   test("an empty setting reaches all", () => {
+      assert.equal(reachOf({}), "all");
+   });
+
+   test("self is kept", () => {
+      assert.equal(reachOf({ applyTo: "self" }), "self");
+   });
+
+   test("children is kept", () => {
+      assert.equal(reachOf({ applyTo: "children" }), "children");
+   });
+
+   test("an invalid reach falls back to all", () => {
+      const setting = { applyTo: "everything" } as unknown as RowSetting;
+      assert.equal(reachOf(setting), "all");
+   });
+});
+
+describe("appliesToSelf and appliesToChildren", () => {
+   test("undefined applies to both", () => {
+      assert.equal(appliesToSelf(undefined), true);
+      assert.equal(appliesToChildren(undefined), true);
+   });
+
+   test("all applies to both", () => {
+      assert.equal(appliesToSelf({ applyTo: "all" }), true);
+      assert.equal(appliesToChildren({ applyTo: "all" }), true);
+   });
+
+   test("self applies only to self", () => {
+      assert.equal(appliesToSelf({ applyTo: "self" }), true);
+      assert.equal(appliesToChildren({ applyTo: "self" }), false);
+   });
+
+   test("children applies only to children", () => {
+      assert.equal(appliesToSelf({ applyTo: "children" }), false);
+      assert.equal(appliesToChildren({ applyTo: "children" }), true);
+   });
+});
+
+describe("ROW_REACHES", () => {
+   test("lists all, self and children with all as the default", () => {
+      assert.deepEqual(ROW_REACHES, ["all", "self", "children"]);
+      assert.equal(DEFAULT_REACH, "all");
+   });
+
+   test("isRowReach accepts the listed reaches and nothing else", () => {
+      for (const reach of ROW_REACHES) {
+         assert.equal(isRowReach(reach), true, reach);
+      }
+      assert.equal(isRowReach("everything"), false);
+      assert.equal(isRowReach(""), false);
+   });
+});
+
+describe("resolveRow ignores applyTo", () => {
+   test("a self layer still contributes its keys", () => {
+      const resolved = resolveRow([{ parts: ["date"], applyTo: "self" }]);
+      assert.deepEqual(resolved, { label: "fileName", parts: ["date"], date: SMART_DATE });
+   });
+
+   test("a children layer still contributes its keys", () => {
+      const resolved = resolveRow([{ label: "title", applyTo: "children" }]);
+      assert.deepEqual(resolved, { label: "title", parts: ["title", "description"], date: SMART_DATE });
+   });
+
+   test("the resolved row never carries an applyTo key", () => {
+      const resolved = resolveRow([{ applyTo: "self" }, { applyTo: "children" }]);
+      const keys = Object.keys(resolved).sort();
+      assert.deepEqual(keys, ["date", "label", "parts"]);
    });
 });
 

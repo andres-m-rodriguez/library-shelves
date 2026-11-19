@@ -8,6 +8,7 @@ import {
    FULL_PREVIEW,
    LESSON_ACTIONS,
    NO_PREVIEW,
+   cardActionsFor,
    extensionOf,
    fileTypePreview,
    normalizeExtension,
@@ -66,11 +67,13 @@ describe("resolvePreview", () => {
 });
 
 describe("visibleActions", () => {
-   test("run shows for a lesson but not for a card", () => {
+   test("run shows for a lesson and a card but not for a category", () => {
       const forLesson = visibleActions(FULL_PREVIEW, "lesson");
       const forCard = visibleActions(FULL_PREVIEW, "card");
+      const forCategory = visibleActions(FULL_PREVIEW, "category");
       assert.ok(forLesson.includes("run"));
-      assert.ok(!forCard.includes("run"));
+      assert.ok(forCard.includes("run"));
+      assert.ok(!forCategory.includes("run"));
    });
 
    test("each kind sees exactly its own actions under the full configuration", () => {
@@ -112,11 +115,52 @@ describe("showsAnything", () => {
    });
 
    test("actions count only when the node kind can show them", () => {
-      const config: PreviewConfig = { summary: false, code: false, actions: ["run"] };
+      const config: PreviewConfig = { summary: false, code: false, actions: ["addCard"] };
+      const forCategory = showsAnything(config, "category");
       const forLesson = showsAnything(config, "lesson");
-      const forCard = showsAnything(config, "card");
-      assert.equal(forLesson, true);
-      assert.equal(forCard, false);
+      assert.equal(forCategory, true);
+      assert.equal(forLesson, false);
+   });
+});
+
+describe("action lists", () => {
+   test("card actions start with run", () => {
+      const expected = ["run", "open", "addLesson", "showGraph", "editDetails", "moveToCategory", "setIcon", "setColor", "configurePreview"];
+      assert.deepEqual(CARD_ACTIONS, expected);
+   });
+
+   test("category actions include editDetails after rename", () => {
+      const expected = ["addCard", "newCardFile", "rename", "editDetails", "setIcon", "setColor", "configurePreview"];
+      assert.deepEqual(CATEGORY_ACTIONS, expected);
+   });
+});
+
+describe("cardActionsFor", () => {
+   test("a runnable card keeps every card action", () => {
+      assert.deepEqual(cardActionsFor("C:/library/program.cs", false), CARD_ACTIONS);
+   });
+
+   test("a markdown card drops run and keeps the rest in order", () => {
+      const expected = CARD_ACTIONS.filter((action) => action !== "run");
+      assert.deepEqual(cardActionsFor("C:/library/variables.md", false), expected);
+   });
+
+   test("the extension is matched in any case", () => {
+      assert.ok(cardActionsFor("C:/library/Program.CS", false).includes("run"));
+   });
+
+   test("a runnable file card includes run", () => {
+      assert.ok(cardActionsFor("x.cs", false).includes("run"));
+   });
+
+   test("a folder card never includes run even with a runnable extension", () => {
+      const actions = cardActionsFor("x.cs", true);
+      assert.ok(!actions.includes("run"));
+      assert.deepEqual(actions, CARD_ACTIONS.filter((action) => action !== "run"));
+   });
+
+   test("a markdown file card does not include run", () => {
+      assert.ok(!cardActionsFor("x.md", false).includes("run"));
    });
 });
 

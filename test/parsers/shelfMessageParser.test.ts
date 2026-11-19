@@ -60,3 +60,17 @@ describe("ShelfMessageParser", () => {
       }
    });
 });
+
+describe("ShelfMessageParser lesson links", () => {
+   test("reads a link between two lessons of a card", () => {
+      const parser = new ShelfMessageParser();
+      const message = { type: "lessonLink", card: "If.md", prerequisite: "a.cs", lesson: "b.cs" };
+      assert.deepEqual(parser.parse(message), message);
+      assert.deepEqual(parser.parse({ ...message, type: "lessonUnlink" }), { ...message, type: "lessonUnlink" });
+   });
+
+   test("drops a lesson link that names no lesson", () => {
+      const parser = new ShelfMessageParser();
+      assert.equal(parser.parse({ type: "lessonLink", card: "If.md", prerequisite: "a.cs" }), undefined);
+   });
+});

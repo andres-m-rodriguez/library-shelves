@@ -2,13 +2,15 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { type CardMeta, LIBRARY_FILE, type Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
-import { toRelative } from "../../library/files";
+import { listFolders, toRelative } from "../../library/files";
 import { map, option, orElse, some, type Option } from "../../option";
 import { parsers } from "../../parsers";
 import { EXCLUDE_GLOB } from "../../services";
 import { nextCardOrder } from "../shared/nodes";
 
 type Candidate = vscode.QuickPickItem & { uri: vscode.Uri };
+
+const SKIPPED_FOLDERS = new Set(["node_modules", "bin", "obj", ".git"]);
 
 export async function addCard(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const category = ctx.selection.categoryClicked(node);
@@ -24,23 +26,27 @@ export async function addCard(ctx: FeatureContext, node: Option<Node>): Promise<
    const cards = [...parsers.libraryFile.cards(opened.value.data)];
    const taken = new Set([jsonUri.value.fsPath.toLowerCase(), ...cards.map(([key]) => path.resolve(folder, key).toLowerCase())]);
    const lessonOwners = lessonOwnersOf(folder, cards);
-   const everyFile = new vscode.RelativePattern(vscode.Uri.file(folder), "**/*");
-   const found = await vscode.workspace.findFiles(everyFile, EXCLUDE_GLOB);
-   const candidates = found
-      .filter((uri) => !taken.has(uri.fsPath.toLowerCase()))
-      .sort((a, b) => a.fsPath.localeCompare(b.fsPath, [], { numeric: true }));
-   if (!candidates.length) {
-      ctx.dialogs.info(`Every file next to ${LIBRARY_FILE} is already a card.`);
-      return;
-   }
-   const items: Candidate[] = candidates.map((uri) => {
+   const root = vscode.Uri.file(folder);
+   const everyFile = new vscode.RelativePattern(root, "**/*");
+   const foundFiles = await vscode.workspace.findFiles(everyFile, EXCLUDE_GLOB);
+   const foundFolders = await listFolders(root, SKIPPED_FOLDERS);
+   const notTaken = (uri: vscode.Uri) => !taken.has(uri.fsPath.toLowerCase());
+   const fileItems: Candidate[] = foundFiles.filter(notTaken).map((uri) => {
       const owner = option(lessonOwners.get(uri.fsPath.toLowerCase()));
       const description = orElse(map(owner, (name) => `lesson in ${name}`), "");
-      return { label: toRelative(folder, uri.fsPath), description, uri };
+      return { label: toRelative(folder, uri.fsPath), description, iconPath: vscode.ThemeIcon.File, uri };
    });
+   const folderItems: Candidate[] = foundFolders.filter(notTaken).map((uri) => {
+      return { label: toRelative(folder, uri.fsPath), description: "folder", iconPath: vscode.ThemeIcon.Folder, uri };
+   });
+   const items = [...fileItems, ...folderItems].sort((a, b) => a.uri.fsPath.localeCompare(b.uri.fsPath, [], { numeric: true }));
+   if (!items.length) {
+      ctx.dialogs.info(`Every file and folder next to ${LIBRARY_FILE} is already a card.`);
+      return;
+   }
    const picks = await ctx.dialogs.pickMany(
       items,
-      { placeHolder: category.some ? `Files to add to ${category.value.name}` : "Files to add as cards", matchOnDescription: true },
+      { placeHolder: category.some ? `Files and folders to add to ${category.value.name}` : "Files and folders to add as cards", matchOnDescription: true },
    );
    if (!picks.some || !picks.value.length) {
       return;

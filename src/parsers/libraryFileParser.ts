@@ -13,6 +13,7 @@ import {
    type CardMeta,
    type CategoryMeta,
    type FileTypeMeta,
+   type FolderMeta,
    type LessonMeta,
    type LibraryFile,
    type ParseIssue,
@@ -72,7 +73,7 @@ export class LibraryFileParser {
          if (this.isCardMeta(raw)) {
             value.cards[key] = raw;
          } else {
-            issues.push({ message: `"${key}" is not a card: expected an object with an optional lessons array` });
+            issues.push({ message: `"${key}" is not a card: expected an object with an optional lessons array and an optional folders array` });
          }
       }
       return { value, issues };
@@ -155,11 +156,17 @@ export class LibraryFileParser {
       if (!isPlainObject(value)) {
          return false;
       }
-      const lessons = (value as CardMeta).lessons;
-      return lessons === undefined || (Array.isArray(lessons) && lessons.every((l) => this.isLessonMeta(l)));
+      const { lessons, folders } = value as CardMeta;
+      const lessonsFine = lessons === undefined || (Array.isArray(lessons) && lessons.every((l) => this.isLessonMeta(l)));
+      const foldersFine = folders === undefined || (Array.isArray(folders) && folders.every((f) => this.isFolderMeta(f)));
+      return lessonsFine && foldersFine;
    }
 
    isLessonMeta(value: unknown): value is LessonMeta {
+      return isPlainObject(value) && typeof value.name === "string";
+   }
+
+   isFolderMeta(value: unknown): value is FolderMeta {
       return isPlainObject(value) && typeof value.name === "string";
    }
 

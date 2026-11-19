@@ -57,6 +57,35 @@ describe("rowValueOf", () => {
       const value = rowValueOf({ label: "fileName", parts: ["title", "description"] }, DEFAULT_ROW);
       assert.equal(value.some, false);
    });
+
+   test("applyTo self is kept", () => {
+      const own: RowSetting = { parts: ["tags"], applyTo: "self" };
+      const value = rowValueOf(own, INHERITED);
+      assert.deepEqual(value, { some: true, value: { parts: ["tags"], applyTo: "self" } });
+   });
+
+   test("applyTo children is kept", () => {
+      const own: RowSetting = { date: "DD/MM", applyTo: "children" };
+      const value = rowValueOf(own, INHERITED);
+      assert.deepEqual(value, { some: true, value: { date: "DD/MM", applyTo: "children" } });
+   });
+
+   test("applyTo all is dropped", () => {
+      const own: RowSetting = { date: "DD/MM", applyTo: "all" };
+      const value = rowValueOf(own, INHERITED);
+      assert.deepEqual(value, { some: true, value: { date: "DD/MM" } });
+   });
+
+   test("applyTo all alone is none", () => {
+      const value = rowValueOf({ applyTo: "all" }, INHERITED);
+      assert.equal(value.some, false);
+   });
+
+   test("applyTo is kept even when every other key equals the inherited row", () => {
+      const own: RowSetting = { label: "title", parts: ["date", "description"], date: "MM/DD", applyTo: "self" };
+      const value = rowValueOf(own, INHERITED);
+      assert.deepEqual(value, some<RowSetting>({ applyTo: "self" }));
+   });
 });
 
 describe("sameParts", () => {

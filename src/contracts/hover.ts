@@ -8,6 +8,7 @@ export type HoverAction =
    | "run"
    | "editDetails"
    | "addLesson"
+   | "showGraph"
    | "addCard"
    | "newCardFile"
    | "rename"

@@ -1,6 +1,6 @@
 # Library Shelves
 
-A VS Code view for your notes and the code files that go with them. Each note is a card, each file is a lesson, and cards sit in categories. A card can be any file type; markdown is the natural default.
+A VS Code view for your notes and the code files that go with them. Each note is a card, each file is a lesson, and cards sit in categories. A card can be any file type; markdown is the natural default. A card can also be a folder: the files inside it are its lessons, with no need to list them. Any card can hold folders of its own, lessons can depend on each other, and a graph shows how they connect.
 
 Install: download the `.vsix` from [Releases](https://github.com/andres-m-rodriguez/library-shelves/releases) and run `code --install-extension library-shelves.vsix`. See [Verifying the download](#verifying-the-download) if you want to check the file before installing it.
 
@@ -41,22 +41,71 @@ Inside, a `.shelf` file is JSON. A `library.json` from an earlier version is sti
 }
 ```
 
-Only `name` is required on a lesson. Cards and lessons also take `title`, `description`, `order`, `color`, `icon`, `tags` and `date`. Categories declared under `$categories` take `icon`, `color`, `order` and `description`. Comments and trailing commas are fine, and the extension keeps them when it edits the file.
+Only `name` is required on a lesson. Cards and lessons also take `title`, `description`, `order`, `color`, `icon`, `tags` and `date`. Lessons take `folder`, `dependsOn` and `hidden` too, and cards take `folders`. Categories declared under `$categories` take `icon`, `color`, `order`, `description` and `date`. The `date` of a card or category is set with Edit Details, like the rest. Comments and trailing commas are fine, and the extension keeps them when it edits the file.
+
+A category can hold lessons and folders directly, with no card around them. They live in an entry named `$contents:` followed by the category name, which takes the same `lessons` and `folders` as a card:
+
+```jsonc
+"$contents:Basics": {
+  "category": "Basics",
+  "lessons": [{ "name": "intro.cs" }],
+  "folders": [{ "name": "Extras" }]
+}
+```
+
+Right-click a category for Add Lessons, New Lesson File and New Folder in Card, or drag a lesson onto the category. The entry is written for you. Under the category the folders come first, then the cards, then the lessons.
 
 A schema is registered for every library file, so when you edit it as text you get completion, hover help and validation. Category names are checked against `$categories` and a quick fix declares any that are missing.
 
 ## Using the view
 
-- Click a row to open the file. Hover for a detail card with the first lines of the file and quick actions.
-- The + button in the title bar adds a card: Create file makes a new file next to `library.shelf` (a bare name gets `.md`) and Add existing lists files that are already there.
-- Right-click a category, card or lesson for its commands: add, rename, set icon or color, edit details, move, remove. Delete removes the selection, F2 renames, Insert adds lessons.
-- Drag to reorder lessons within a card or cards within a category. Drag onto a card or category to move. Drag files in from the Explorer to add them.
+- Click a row to open the file. Clicking a folder card reveals the folder in the Explorer. Hover for a detail card with the first lines of the file and quick actions.
+- The + button in the title bar adds a card: Create file makes a new file next to `library.shelf` (a bare name gets `.md`), Create folder makes a new folder there and lists it as a card, and Add existing lists the files and folders that are already there.
+- New Lesson File on a folder card creates the file inside that folder; on a file card it goes next to `library.shelf`. On a folder inside a card it creates the file in that directory, or for a virtual folder files the new lesson under it.
+- Right-click a category, card or lesson for its commands: add, rename, set icon or color, edit details, move, remove. Edit Details works on categories too, for their description, date, order and color. Delete removes the selection, F2 renames, Insert adds lessons.
+- A `.cs` card runs like a lesson: the play button and Run Lesson are there for it as well.
+- Right-click a card for New Folder in Card and Show Lesson Graph, and a lesson for Move to Folder and Set Dependencies. See [Folders](#folders) and [Dependencies and the graph](#dependencies-and-the-graph).
+- Drag to reorder lessons within a card or cards within a category. Drag a lesson onto a folder to move it there. Drag onto a card or category to move. Drag files in from the Explorer to add them.
 - Sort by category, by day written, or alphabetically with the list button in the title bar.
 - Rows show the file name by default, with the title and description next to it. See [Rows](#rows) to change what a row shows.
 - Filter with the search button. Type to narrow the view as you go, or pick a color, tag or category from the list. Active terms show as rows you can remove one by one. The view subtitle shows what is active.
 - Renaming or moving a listed file inside VS Code updates `library.shelf`.
 
-Nothing is ever deleted from disk. Removing something only drops its entry.
+Nothing is ever deleted from disk. Removing something only drops its entry, or for a file that sits in a folder the library shows, marks it hidden.
+
+## Folders
+
+A folder card shows every file directly inside it as a lesson. Nothing has to be written in `library.json` for that; a file gets an entry only once you give it a title, a color, an order, a date or anything else, and that entry then stands for the file. Subdirectories show up as folders inside the card, all the way down, except `node_modules`, `bin`, `obj`, `.git` and names that start with a dot. A file that is a card of its own, or a lesson listed under another card, is left out. Remove Lesson on such a file writes `"hidden": true` for it, because the file itself stays where it is. Add Lessons brings a hidden file back.
+
+Any card, a file like `MyCard.md` included, can also have folders declared under `folders`:
+
+```json
+{
+  "MyCard.md": {
+    "folders": [
+      { "name": "Lessons" },
+      { "name": "Lessons/Basics", "order": 1, "color": "blue" },
+      { "name": "Samples", "path": "../shared/samples" }
+    ],
+    "lessons": [
+      { "name": "declare.cs", "folder": "Lessons/Basics" },
+      { "name": "loops.cs", "folder": "Lessons", "dependsOn": ["declare.cs"] }
+    ]
+  }
+}
+```
+
+A folder without a `path` is virtual: it exists only in `library.json` and holds the lessons whose `folder` names it. Slashes in the name nest folders, and a `folder` value that is not declared makes a virtual folder on its own. A folder with a `path` is a directory on disk, relative to `library.json` and anywhere you like, inside the card folder or outside it. Its files are lessons the same way as in a folder card, and its subdirectories are folders inside it. Folders take `order`, `description`, `color` and `icon`.
+
+New Folder in Card asks which kind you want: a virtual folder, a new directory, or an existing directory. Rename Folder and Remove Folder only edit `library.json`; a directory keeps its name and its files. Move to Folder and dragging put a lesson in a virtual folder by setting its `folder`. What is in a folder on disk is decided by where the files are, so move those in the Explorer. The view follows files that are created, deleted or renamed in the folders it shows. The Day and Alphabetical views list the lessons of all folders.
+
+## Dependencies and the graph
+
+Set Dependencies on a lesson lists the other lessons of its card; check the ones that come before it. They are saved as `dependsOn`, by lesson name. A choice that would make lessons depend on each other in a circle is refused. The hover of a lesson shows what it depends on and what needs it, and flags a dependency that is no longer a lesson of the card.
+
+Show Lesson Graph, on a card row, in its context menu or as the Graph link in its hover, opens a panel with the lessons of the card laid out left to right: a lesson sits one column after the lessons it depends on, and arrows point from a lesson to the ones that depend on it. Lessons are grouped by folder, with a solid frame for a folder on disk and a dashed frame for a virtual one. Click a lesson to open its file. The panel follows the library as it changes.
+
+In the shelves editor, a card's page has a List and Graph switch next to its Lessons heading. Graph draws the lessons of that card as nodes, the same way the Graph page draws cards: drag the dot of a lesson onto the lesson that builds on it, right-click an arrow to remove it, right-click a lesson for Set Dependencies, click a lesson to open its file. In the list, a lesson shows what it builds on under its name. Where lessons were dragged to is remembered by the editor, not written to the library file.
 
 ## Preview
 
@@ -94,11 +143,18 @@ A row shows the file name as its label, with the title and description next to i
   "variables.md": {
     "row": { "label": "title", "parts": ["date", "description"], "date": "MM/DD" },
     "lessons": [{ "name": "declare.cs", "title": "Declaring with a type" }]
+  },
+  "loops.md": {
+    "date": "2026-10-12",
+    "row": { "parts": ["title", "date"], "applyTo": "self" },
+    "lessons": [{ "name": "while.cs" }]
   }
 }
 ```
 
-A part that has no value is skipped, as is the part already shown as the label. When `label` is `title` but the lesson or card has no title, the file name is shown instead. The `date` and `tags` parts apply to lessons; cards ignore them. These are the date formats, with the result for 2026-10-19:
+A `row` on a card or a category covers the row itself and every row inside it. `applyTo` narrows that: `self` keeps it to that one row and `children` to the rows inside, leaving the row itself as it was. In the example `loops.md` shows its date while its lessons keep their own look. Cards and categories have a `date` of their own for this, set with Edit Details.
+
+A part that has no value is skipped, as is the part already shown as the label. When `label` is `title` but the lesson or card has no title, the file name is shown instead. The `tags` part applies to lessons; cards ignore it. These are the date formats, with the result for 2026-10-19:
 
 | Format | Example |
 | --- | --- |
@@ -118,7 +174,7 @@ A part that has no value is skipped, as is the part already shown as the label. 
 
 Any other string is a custom pattern built from the tokens `YYYY`, `YY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`, `dddd` and `ddd`. Every `Y`, `M`, `D` and `d` in the pattern is read as a token, so keep other letters out of it.
 
-Run "Configure Row..." from a row's context menu to edit all of this without opening the file. It offers the same scopes as the preview: this lesson, all files of its type, the card, or the category. Anything left out is inherited the same way, so a lesson overrides its card, the card overrides its category, and the category overrides the file type.
+Run "Configure Row..." from a row's context menu to edit all of this without opening the file. It offers the same scopes as the preview: this lesson, all files of its type, the card, or the category, and for a card or category an "Applies to" entry for `applyTo`. Anything left out is inherited the same way, so a lesson overrides its card, the card overrides its category, and the category overrides the file type.
 
 ## Graph
 
@@ -176,7 +232,7 @@ The digest is listed on the repository's [Attestations](https://github.com/andre
 
 **Reading the code.** The `.vsix` is a zip. Unzip it and you will find one unminified JavaScript file at `extension/dist/extension.js`, bundled from the `src` folder in this repository, plus the JSON schema and manifest. The shelves page is three more readable files, `extension/media/shelf.js`, `extension/media/graph.js` and `extension/media/shelf.css`, copied unchanged from the `media` folder. Pasting that file into an AI assistant and asking what it reads, writes, or sends anywhere is a reasonable check for someone who does not read TypeScript. Do not trust comments that tell a reader to skip a section.
 
-**What the extension touches.** It reads and writes the `.shelf` and `library.json` files in your workspace, opens files you click, copies a background image next to the library when you pick one from elsewhere and agree, and does not make network requests. The only command it ever runs is the one in the `library.runCommand` setting, and only when you press run on a lesson. Installing a `.vsix` with `code --install-extension` runs no scripts.
+**What the extension touches.** It reads and writes the `.shelf` and `library.json` files in your workspace, lists the directories used as folder cards and folders, opens files you click, creates a file or directory when you ask for a new one, copies a background image next to the library when you pick one from elsewhere and agree, and does not make network requests. The lesson graph is a panel with no access to the network or to files. The only command it ever runs is the one in the `library.runCommand` setting, and only when you press run on a lesson. Installing a `.vsix` with `code --install-extension` runs no scripts.
 
 ## Run
 

@@ -7,7 +7,7 @@ import { Library } from "./library";
 import { Selection } from "./selection";
 
 export { plural } from "./dialogs";
-export { ALL_FIELDS, type FieldSpec } from "./fieldEditor";
+export { ALL_FIELDS, type Field, type FieldSpec } from "./fieldEditor";
 export { EXCLUDE_GLOB, setOption, type Data } from "./library";
 
 export interface Services {

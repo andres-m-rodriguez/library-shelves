@@ -43,6 +43,8 @@
 
    let model = null;
    let shelvesScroll = 0;
+   let lessonView = saved.lessonView === "graph" ? "graph" : "list";
+   const lessonGraphs = saved.lessonGraphs && typeof saved.lessonGraphs === "object" ? saved.lessonGraphs : {};
 
    function loadFilters(raw) {
       const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === "string") : []);
@@ -55,7 +57,7 @@
    }
 
    function saveState() {
-      vscode.setState({ view, home, graphView, query: queries.shelves, filters });
+      vscode.setState({ view, home, graphView, query: queries.shelves, filters, lessonView, lessonGraphs });
    }
 
    function el(tag, className, text) {
@@ -158,6 +160,7 @@
       filterBar.hidden = true;
       filterButton.hidden = !model || !model.inWorkspace || view.page === "card";
       shelvesEl.classList.toggle("graph-mode", view.page === "graph" && !filterButton.hidden);
+      search.disabled = false;
       for (const page of ["shelves", "graph"]) {
          const tab = document.getElementById(`page-${page}`);
          const current = view.page === "card" ? home : view.page;
@@ -177,7 +180,7 @@
       if (view.page === "card") {
          const found = findCard(view.key);
          if (found) {
-            search.placeholder = "Search the lessons of this card";
+            search.placeholder = lessonView === "graph" ? "Search a lesson to see what it builds on and what builds on it" : "Search the lessons of this card";
             search.value = queries.card;
             renderCardPage(found);
             return;
@@ -654,21 +657,39 @@
          .filter(({ lesson }) => !wanted.length || matchesAll([lesson.label, lesson.name, lesson.detail, ...lesson.tags], wanted));
       countEl.textContent = wanted.length ? `${visible.length} of ${plural(card.lessons.length, "lesson")}` : plural(card.lessons.length, "lesson");
 
-      const heading = el("h2", "lessons-heading", "Lessons");
-      const list = el("ol", "lesson-list");
-      for (const { lesson, number } of visible) {
-         list.append(renderLessonRow(card, lesson, number));
-      }
+      const graphShown = lessonView === "graph" && card.lessons.length > 0;
+      const bar = el("div", "lessons-bar");
+      const toggle = el("div", "view-toggle");
+      toggle.setAttribute("role", "group");
+      toggle.setAttribute("aria-label", "How the lessons are shown");
+      const listChip = chip("List", lessonView === "list", "", () => showLessons("list"));
+      const graphChip = chip("Graph", lessonView === "graph", "", () => showLessons("graph"));
+      listChip.title = "Show the lessons as a list";
+      graphChip.title = "Show the lessons as a graph of what builds on what";
+      toggle.append(listChip, graphChip);
+      bar.append(el("h2", "lessons-heading", "Lessons"), el("span", "spacer"), toggle);
 
+      page.classList.toggle("wide", graphShown);
       page.append(crumbs, head, actions);
       if (relations) {
          page.append(relations);
       }
-      page.append(heading, list);
-      if (!card.lessons.length) {
-         page.append(el("p", "lessons-empty", "This card has no lessons yet. Use Add Lessons or New Lesson File above."));
-      } else if (!visible.length) {
-         page.append(el("p", "lessons-empty", "No lesson matches the search."));
+      page.append(bar);
+
+      const graphHost = el("div", "lesson-graph");
+      if (graphShown) {
+         page.append(graphHost);
+      } else {
+         const list = el("ol", "lesson-list");
+         for (const { lesson, number } of visible) {
+            list.append(renderLessonRow(card, lesson, number));
+         }
+         page.append(list);
+         if (!card.lessons.length) {
+            page.append(el("p", "lessons-empty", "This card has no lessons yet. Use Add Lessons or New Lesson File above."));
+         } else if (!visible.length) {
+            page.append(el("p", "lessons-empty", "No lesson matches the search."));
+         }
       }
 
       const pager = el("footer", "pager");
@@ -683,6 +704,87 @@
       }
       page.append(pager);
       shelvesEl.append(page);
+      if (graphShown) {
+         window.ShelfGraph.render(lessonApp(card, category), graphHost);
+      }
+   }
+
+   function showLessons(mode) {
+      if (lessonView === mode) {
+         return;
+      }
+      lessonView = mode;
+      saveState();
+      if (mode === "graph") {
+         window.ShelfGraph.requestFit();
+      }
+      render();
+   }
+
+   function lessonApp(card, category) {
+      const store = lessonGraphs[card.key] || (lessonGraphs[card.key] = { positions: {}, view: null });
+      const names = new Set(card.lessons.map((lesson) => lesson.name));
+      const cardColor = colorOf(card, category);
+      const lessonRef = (name) => ({ kind: "lesson", cardKey: card.key, name });
+      const nodes = card.lessons.map((lesson) => ({
+         key: lesson.name,
+         label: lesson.label,
+         fileName: lesson.fileName,
+         description: [lesson.folder, lesson.detail].filter(Boolean).join(" · "),
+         color: lesson.color,
+         exists: lesson.exists,
+         lessons: [],
+         dependsOn: lesson.dependsOn.filter((name) => names.has(name)),
+         position: store.positions ? store.positions[lesson.name] : undefined,
+         lesson,
+      }));
+      return {
+         el,
+         button,
+         notice,
+         plural,
+         showMenu,
+         noun: "lesson",
+         emptyHint: "Use Add Lessons or New Lesson File above.",
+         scope: () => `lessons:${card.key}`,
+         subtitle: (node) => node.lesson.folder || (node.label !== node.fileName ? node.fileName : node.lesson.tags.join(", ")),
+         colorOf: (node) => node.color || cardColor,
+         cardMatches: (node, _category, wanted) => matchesAll([node.label, node.key, node.lesson.detail, node.lesson.folder, ...node.lesson.tags], wanted),
+         cardMenu: (node) => lessonMenu(node.lesson, lessonRef(node.key)),
+         model: () => model,
+         cardStyle: () => "classic",
+         searchTerms: () => terms(queries.card),
+         entries: () => nodes.map((node) => ({ card: node, category: null })),
+         setCount(text) {
+            countEl.textContent = text;
+         },
+         openCard: (name) => act("open", lessonRef(name)),
+         post(message) {
+            if (message.type === "link") {
+               vscode.postMessage({ type: "lessonLink", card: card.key, prerequisite: message.prerequisite, lesson: message.card });
+            } else if (message.type === "unlink") {
+               vscode.postMessage({ type: "lessonUnlink", card: card.key, prerequisite: message.prerequisite, lesson: message.card });
+            } else if (message.type === "positions") {
+               store.positions = message.positions;
+               saveState();
+            } else if (message.type === "resetLayout") {
+               store.positions = {};
+               saveState();
+               render();
+            } else {
+               if (message.type === "graphDirection") {
+                  store.positions = {};
+                  saveState();
+               }
+               vscode.postMessage(message);
+            }
+         },
+         graphView: () => store.view,
+         setGraphView(next) {
+            store.view = { x: next.x, y: next.y, k: next.k };
+            saveState();
+         },
+      };
    }
 
    // What this card builds on and what builds on it, as links to those cards.
@@ -720,9 +822,16 @@
 
       const body = el("div", "lesson-body");
       body.append(el("div", "lesson-label", lesson.label));
-      const under = [lesson.label !== lesson.fileName ? lesson.fileName : "", lesson.detail].filter(Boolean).join(" · ");
+      const under = [lesson.folder, lesson.label !== lesson.fileName ? lesson.fileName : "", lesson.detail].filter(Boolean).join(" · ");
       if (under) {
          body.append(el("div", "lesson-detail", under));
+      }
+      if (lesson.dependsOn.length) {
+         const labels = lesson.dependsOn.map((name) => {
+            const other = card.lessons.find((candidate) => candidate.name === name);
+            return other ? other.label : `${name} (missing)`;
+         });
+         body.append(el("div", "lesson-detail lesson-needs", `Builds on ${labels.join(", ")}`));
       }
       row.append(el("span", "lesson-number", String(number)), body);
 
@@ -786,6 +895,7 @@
          ...(lesson.runnable ? [{ label: "Run", action: "run", ref }] : []),
          SEPARATOR,
          { label: "Edit Details...", action: "editDetails", ref },
+         { label: "Set Dependencies...", action: "setDependencies", ref },
          { label: "Set Color...", action: "setColor", ref },
          SEPARATOR,
          { label: "Remove Lesson from Library", action: "removeLesson", ref },

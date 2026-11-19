@@ -9,13 +9,13 @@ import { ALL_ACTIONS, FULL_PREVIEW, LESSON_ACTIONS } from "../../src/library/pre
 function makeCard(): Card {
    const uri = vscode.Uri.file("C:/library/variables.md");
    const jsonUri = vscode.Uri.file("C:/library/library.json");
-   return { uri, name: "variables.md", exists: true, meta: { category: "Week 1" }, lessons: [], jsonUri, key: "variables.md" };
+   return { uri, name: "variables.md", exists: true, isFolder: false, day: "2026-10-27", meta: { category: "Week 1" }, lessons: [], folders: [], jsonUri, key: "variables.md" };
 }
 
 function makeLesson(card: Card, meta: Partial<LessonMeta> = {}): Lesson {
    const fullMeta: LessonMeta = { name: "declare.cs", ...meta };
    const uri = vscode.Uri.file(`C:/library/${fullMeta.name}`);
-   const lesson: Lesson = { uri, exists: true, meta: fullMeta, card, day: "2026-10-27" };
+   const lesson: Lesson = { uri, exists: true, listed: true, discovered: false, folderPath: "", meta: fullMeta, card, day: "2026-10-27" };
    card.lessons.push(lesson);
    return lesson;
 }

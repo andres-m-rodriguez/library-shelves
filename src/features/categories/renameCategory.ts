@@ -1,6 +1,7 @@
 import type * as vscode from "vscode";
 import { CATEGORIES_KEY, type Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
+import { contentsKey, isContentsKey } from "../../library/cardContents";
 import { option, some, type Option } from "../../option";
 import { parsers } from "../../parsers";
 import { categoryOf, sameName } from "../shared/nodes";
@@ -30,9 +31,17 @@ export async function renameCategory(ctx: FeatureContext, node: Option<Node>): P
             doc.set([CATEGORIES_KEY, newName.value], (data[CATEGORIES_KEY] as Record<string, unknown>)[oldKey.value]);
          }
          for (const [key, meta] of parsers.libraryFile.cards(data)) {
-            if (sameName(categoryOf(meta), some(oldName))) {
-               doc.set([key, "category"], newName.value);
+            if (!sameName(categoryOf(meta), some(oldName))) {
+               continue;
             }
+            if (isContentsKey(key)) {
+               const renamed = { ...meta, category: newName.value };
+               const renamedKey = contentsKey(newName.value);
+               doc.remove([key]);
+               doc.set([renamedKey], renamed);
+               continue;
+            }
+            doc.set([key, "category"], newName.value);
          }
       });
    }

@@ -59,6 +59,12 @@ export class Dialogs {
       return map(option(typed), (text) => text.trim());
    }
 
+   async pickFolder(defaultUri: vscode.Uri, openLabel: string): Promise<Option<vscode.Uri>> {
+      const picked = await vscode.window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, canSelectMany: false, defaultUri, openLabel });
+      const list = option(picked);
+      return list.some && list.value.length ? some(list.value[0]) : none;
+   }
+
    async pick<T extends vscode.QuickPickItem>(items: T[], options: vscode.QuickPickOptions): Promise<Option<T>> {
       const pick = await vscode.window.showQuickPick(items, options);
       return option(pick);

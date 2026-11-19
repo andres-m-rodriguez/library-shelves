@@ -13,6 +13,8 @@ export function nodeLabel(node: Node): string {
          return node.day.key;
       case "card":
          return node.card.name;
+      case "folder":
+         return node.folder.name;
       case "lesson":
          return path.basename(node.lesson.uri.fsPath);
    }
@@ -24,6 +26,8 @@ export function nodeColor(node: Node): Option<string> {
          return option(node.category.meta.color);
       case "card":
          return option(node.card.meta.color);
+      case "folder":
+         return option(node.folder.meta.color);
       case "lesson":
          return option(node.lesson.meta.color);
       case "day":
@@ -37,6 +41,8 @@ export function jsonUriOf(node: Node): vscode.Uri {
          return node.category.jsonUri;
       case "card":
          return node.card.jsonUri;
+      case "folder":
+         return node.folder.card.jsonUri;
       case "lesson":
          return node.lesson.card.jsonUri;
       case "day":

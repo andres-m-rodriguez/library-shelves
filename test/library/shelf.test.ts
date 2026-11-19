@@ -11,13 +11,13 @@ function makeCard(key: string, meta: CardMeta = {}, libraryPath = SHELF_PATH, ex
    const folder = libraryPath.slice(0, libraryPath.lastIndexOf("/"));
    const uri = vscode.Uri.file(`${folder}/${key}`);
    const name = key.slice(key.lastIndexOf("/") + 1);
-   return { uri, name, exists, meta, lessons: [], jsonUri: vscode.Uri.file(libraryPath), key };
+   return { uri, name, exists, isFolder: false, day: "2026-10-19", meta, lessons: [], folders: [], jsonUri: vscode.Uri.file(libraryPath), key };
 }
 
 function addLesson(card: Card, meta: LessonMeta, exists = true): void {
    const folder = card.jsonUri.fsPath.slice(0, card.jsonUri.fsPath.lastIndexOf("/"));
    const uri = vscode.Uri.file(`${folder}/${meta.name}`);
-   card.lessons.push({ uri, exists, meta, card, day: "2026-10-19" });
+   card.lessons.push({ uri, exists, listed: true, discovered: false, folderPath: meta.folder ?? "", meta, card, day: "2026-10-19" });
 }
 
 function makeCategory(name: string, cards: Card[], meta: CategoryMeta = {}, libraryPath = SHELF_PATH): Category {
@@ -28,7 +28,7 @@ describe("buildShelf", () => {
    test("categories become shelves and their cards become tiles", () => {
       const scopes = makeCard("Scopes.md", { title: "How scopes work", description: "Blocks and lifetimes", color: "blue" });
       addLesson(scopes, { name: "lessons/Block.cs", title: "Block scope", description: "Braces", tags: ["scope"] });
-      addLesson(scopes, { name: "notes.txt" }, false);
+      addLesson(scopes, { name: "notes.txt", dependsOn: ["lessons/Block.cs"], folder: "Extras" }, false);
       const basics = makeCategory("Basics", [scopes], { description: "Start here", color: "green" });
 
       const shelf = buildShelf(SHELF_PATH, [basics], []);
@@ -51,8 +51,8 @@ describe("buildShelf", () => {
                      dependsOn: [],
                      position: undefined,
                      lessons: [
-                        { name: "lessons/Block.cs", label: "Block scope", fileName: "Block.cs", detail: "Braces", tags: ["scope"], color: "", exists: true, runnable: true },
-                        { name: "notes.txt", label: "notes.txt", fileName: "notes.txt", detail: "", tags: [], color: "", exists: false, runnable: false },
+                        { name: "lessons/Block.cs", label: "Block scope", fileName: "Block.cs", detail: "Braces", tags: ["scope"], color: "", exists: true, runnable: true, dependsOn: [], folder: "" },
+                        { name: "notes.txt", label: "notes.txt", fileName: "notes.txt", detail: "", tags: [], color: "", exists: false, runnable: false, dependsOn: ["lessons/Block.cs"], folder: "Extras" },
                      ],
                   },
                ],

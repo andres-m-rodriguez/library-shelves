@@ -21,6 +21,7 @@ import { buildShelf, resolveShelfRef } from "../../library/shelf";
 import { none, option, orElse, some, type Option } from "../../option";
 import { parsers } from "../../parsers";
 import { link, resetLayout, savePositions, setGraphOption, unlink } from "./graphEdits";
+import { linkLessons, unlinkLessons } from "./lessonLinks";
 import { EMPTY_LIBRARY } from "./newLibrary";
 
 type NodeAction = Exclude<ShelfAction, "open" | "run">;
@@ -147,6 +148,12 @@ export class ShelfEditor implements vscode.CustomTextEditorProvider {
             return;
          case "unlink":
             await unlink(this.ctx, document.uri, message.prerequisite, message.card);
+            return;
+         case "lessonLink":
+            await linkLessons(this.ctx, document.uri, message.card, message.prerequisite, message.lesson);
+            return;
+         case "lessonUnlink":
+            await unlinkLessons(this.ctx, document.uri, message.card, message.prerequisite, message.lesson);
             return;
          case "graphDirection":
             await setGraphOption(this.ctx, document.uri, "direction", message.value);

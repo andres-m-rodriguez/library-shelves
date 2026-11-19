@@ -13,6 +13,7 @@ export const ACTION_SPECS: Record<HoverAction, ActionSpec> = {
    editDetails: { icon: "edit", label: "Edit Details" },
    openCard: { icon: "book", label: "Open Card" },
    addLesson: { icon: "add", label: "Add Lesson" },
+   showGraph: { icon: "type-hierarchy", label: "Graph" },
    addCard: { icon: "add", label: "Add Card" },
    newCardFile: { icon: "new-file", label: "New Card File" },
    rename: { icon: "edit", label: "Rename" },
@@ -23,8 +24,8 @@ export const ACTION_SPECS: Record<HoverAction, ActionSpec> = {
 };
 
 export const LESSON_ACTIONS: HoverAction[] = ["run", "open", "editDetails", "openCard", "setColor", "configurePreview"];
-export const CARD_ACTIONS: HoverAction[] = ["open", "addLesson", "editDetails", "moveToCategory", "setIcon", "setColor", "configurePreview"];
-export const CATEGORY_ACTIONS: HoverAction[] = ["addCard", "newCardFile", "rename", "setIcon", "setColor", "configurePreview"];
+export const CARD_ACTIONS: HoverAction[] = ["run", "open", "addLesson", "showGraph", "editDetails", "moveToCategory", "setIcon", "setColor", "configurePreview"];
+export const CATEGORY_ACTIONS: HoverAction[] = ["addCard", "newCardFile", "rename", "editDetails", "setIcon", "setColor", "configurePreview"];
 
 export const ALL_ACTIONS: HoverAction[] = [...new Set([...LESSON_ACTIONS, ...CARD_ACTIONS, ...CATEGORY_ACTIONS])];
 
@@ -44,6 +45,7 @@ export function actionsFor(kind: Node["kind"]): HoverAction[] {
          return CARD_ACTIONS;
       case "category":
          return CATEGORY_ACTIONS;
+      case "folder":
       case "day":
          return [];
    }
@@ -51,6 +53,11 @@ export function actionsFor(kind: Node["kind"]): HoverAction[] {
 
 export function lessonActionsFor(fsPath: string): HoverAction[] {
    return isRunnable(fsPath) ? LESSON_ACTIONS : LESSON_ACTIONS.filter((action) => action !== "run");
+}
+
+export function cardActionsFor(fsPath: string, isFolder: boolean): HoverAction[] {
+   const runnable = !isFolder && isRunnable(fsPath);
+   return runnable ? CARD_ACTIONS : CARD_ACTIONS.filter((action) => action !== "run");
 }
 
 export function expandPreview(value: PreviewValue): PreviewSetting {

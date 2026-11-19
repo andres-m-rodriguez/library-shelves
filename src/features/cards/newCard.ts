@@ -4,12 +4,14 @@ import type { FeatureContext } from "../../extension";
 import type { Option } from "../../option";
 import { addCard } from "./addCard";
 import { newCardFile } from "./newCardFile";
+import { newCardFolder } from "./newCardFolder";
 
-type Item = vscode.QuickPickItem & ({ role: "create" } | { role: "existing" });
+type Item = vscode.QuickPickItem & ({ role: "createFile" } | { role: "createFolder" } | { role: "existing" });
 
 const ITEMS: Item[] = [
-   { role: "create", label: "$(new-file) Create file", description: "make a new file next to the library and list it as a card" },
-   { role: "existing", label: "$(folder-opened) Add existing", description: "pick files that are already there" },
+   { role: "createFile", label: "$(new-file) Create file", description: "make a new file next to the library and list it as a card" },
+   { role: "createFolder", label: "$(new-folder) Create folder", description: "make a new folder next to the library and list it as a card" },
+   { role: "existing", label: "$(folder-opened) Add existing", description: "pick files or folders that are already there" },
 ];
 
 export async function newCard(ctx: FeatureContext, node: Option<Node>): Promise<void> {
@@ -17,9 +19,15 @@ export async function newCard(ctx: FeatureContext, node: Option<Node>): Promise<
    if (!choice.some) {
       return;
    }
-   if (choice.value.role === "create") {
-      await newCardFile(ctx, node);
-      return;
+   switch (choice.value.role) {
+      case "createFile":
+         await newCardFile(ctx, node);
+         return;
+      case "createFolder":
+         await newCardFolder(ctx, node);
+         return;
+      case "existing":
+         await addCard(ctx, node);
+         return;
    }
-   await addCard(ctx, node);
 }

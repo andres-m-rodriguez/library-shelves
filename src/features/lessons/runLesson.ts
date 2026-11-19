@@ -22,11 +22,11 @@ export function watchTerminal(): vscode.Disposable {
 export function runLesson(ctx: FeatureContext, target: Option<Node | vscode.Uri>): void {
    const uri = uriOf(target);
    if (!uri.some) {
-      ctx.dialogs.info("Open or select a lesson file to run.");
+      ctx.dialogs.info("Open or select a lesson or card file to run.");
       return;
    }
    if (!isRunnable(uri.value.fsPath)) {
-      ctx.dialogs.info("Only .cs lessons can be run for now.");
+      ctx.dialogs.info("Only .cs files can be run for now.");
       return;
    }
    const template = orElse(option(vscode.workspace.getConfiguration("library").get<string>("runCommand")), DEFAULT_COMMAND);
@@ -44,5 +44,11 @@ function uriOf(target: Option<Node | vscode.Uri>): Option<vscode.Uri> {
    if (target.value instanceof vscode.Uri) {
       return some(target.value);
    }
-   return target.value.kind === "lesson" ? some(target.value.lesson.uri) : none;
+   if (target.value.kind === "lesson") {
+      return some(target.value.lesson.uri);
+   }
+   if (target.value.kind === "card" && !target.value.card.isFolder) {
+      return some(target.value.card.uri);
+   }
+   return none;
 }

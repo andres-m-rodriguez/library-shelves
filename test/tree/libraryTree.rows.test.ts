@@ -20,19 +20,23 @@ const JSON_PATH = "C:/library/library.json";
 const CARD_PATH = "C:/library/variables.md";
 const LESSON_PATH = "C:/library/declare.cs";
 const DAY = "2026-10-19";
+const EARLY_MARCH = "2026-03-05";
 const TITLE = "Declaring variables";
 const DESCRIPTION = "Why types matter";
+const CATEGORY_DESCRIPTION = "First steps";
+const DEFAULT_LESSON_ROW = "Declaring variables · Why types matter";
+const DEFAULT_CARD_ROW = "Variables · Storing values";
 
 function makeCard(meta: CardMeta = {}, exists = true): Card {
    const uri = vscode.Uri.file(CARD_PATH);
    const jsonUri = vscode.Uri.file(JSON_PATH);
-   return { uri, name: "variables.md", exists, meta, lessons: [], jsonUri, key: "variables.md" };
+   return { uri, name: "variables.md", exists, isFolder: false, day: DAY, meta, lessons: [], folders: [], jsonUri, key: "variables.md" };
 }
 
 function makeLesson(card: Card, meta: Partial<LessonMeta> = {}, exists = true): Lesson {
    const uri = vscode.Uri.file(LESSON_PATH);
    const fullMeta: LessonMeta = { name: "declare.cs", ...meta };
-   const lesson: Lesson = { uri, exists, meta: fullMeta, card, day: DAY };
+   const lesson: Lesson = { uri, exists, listed: true, discovered: false, folderPath: "", meta: fullMeta, card, day: DAY };
    card.lessons.push(lesson);
    return lesson;
 }
@@ -59,6 +63,14 @@ function lessonNode(lesson: Lesson): Node {
 
 function cardNode(card: Card): Node {
    return { kind: "card", card };
+}
+
+function categoryNode(category: Category): Node {
+   return { kind: "category", category };
+}
+
+function describedCard(row: RowSetting, extra: CardMeta = {}): Card {
+   return makeCard({ category: "Week 1", title: "Variables", description: "Storing values", row, ...extra });
 }
 
 function itemFor(tree: LibraryTree, node: Node): { label: unknown; description: unknown } {
@@ -271,11 +283,20 @@ describe("LibraryTree.getTreeItem lesson rows", () => {
 });
 
 describe("LibraryTree.getTreeItem card rows", () => {
-   test("a card with the title label shows its title and its description", () => {
-      const card = makeCard({ title: "Variables", description: "Storing values", row: { label: "title", parts: ["date", "description", "tags"] } });
+   test("a card with the title label shows its date and its description and skips tags", () => {
+      const row: RowSetting = { label: "title", parts: ["date", "description", "tags"], date: "MM/DD" };
+      const card = makeCard({ title: "Variables", description: "Storing values", row });
       const tree = treeWith({}, []);
       const item = itemFor(tree, cardNode(card));
-      assert.deepEqual(item, { label: "Variables", description: "Storing values" });
+      assert.deepEqual(item, { label: "Variables", description: "10/19 · Storing values" });
+   });
+
+   test("the card date part reads from the card day", () => {
+      const card = makeCard({ row: { parts: ["date"], date: "MM/DD" } });
+      card.day = EARLY_MARCH;
+      const tree = treeWith({}, []);
+      const item = itemFor(tree, cardNode(card));
+      assert.equal(item.description, "03/05");
    });
 
    test("a card with the default row shows its file name label with title and description", () => {
@@ -304,5 +325,136 @@ describe("LibraryTree.getTreeItem card rows", () => {
       const tree = treeWith({}, []);
       const item = itemFor(tree, cardNode(card));
       assert.deepEqual(item, { label: "Variables", description: "missing" });
+   });
+});
+
+describe("LibraryTree row reach on a card", () => {
+   test("applyTo self shows the date on the card while its lesson keeps the default row", () => {
+      const card = describedCard({ parts: ["date"], date: "MM/DD", applyTo: "self" });
+      const lesson = describedLesson(card);
+      const tree = treeWith({}, []);
+      const cardItem = itemFor(tree, cardNode(card));
+      const lessonItem = itemFor(tree, lessonNode(lesson));
+      assert.deepEqual(cardItem, { label: "variables.md", description: "10/19" });
+      assert.deepEqual(lessonItem, { label: undefined, description: DEFAULT_LESSON_ROW });
+   });
+
+   test("applyTo children keeps the default row on the card while its lesson gets the parts", () => {
+      const card = describedCard({ parts: ["date"], date: "MM/DD", applyTo: "children" });
+      const lesson = describedLesson(card);
+      const tree = treeWith({}, []);
+      const cardItem = itemFor(tree, cardNode(card));
+      const lessonItem = itemFor(tree, lessonNode(lesson));
+      assert.deepEqual(cardItem, { label: "variables.md", description: DEFAULT_CARD_ROW });
+      assert.deepEqual(lessonItem, { label: undefined, description: "10/19" });
+   });
+
+   test("applyTo all reaches both the card and its lesson", () => {
+      const card = describedCard({ parts: ["date"], date: "MM/DD", applyTo: "all" });
+      const lesson = describedLesson(card);
+      const tree = treeWith({}, []);
+      const cardItem = itemFor(tree, cardNode(card));
+      const lessonItem = itemFor(tree, lessonNode(lesson));
+      assert.equal(cardItem.description, "10/19");
+      assert.equal(lessonItem.description, "10/19");
+   });
+
+   test("a card row with applyTo self leaves an undefined slot in the lesson layers", () => {
+      const card = describedCard({ parts: ["date"], applyTo: "self" });
+      const lesson = describedLesson(card, { date: "MM/DD" });
+      const category = makeCategory("Week 1", [card], { row: { label: "title" } });
+      const tree = treeWith({ ".cs": { row: { date: "YYYY-MM-DD" } } }, [category]);
+      const layers = tree.rowLayers(lessonNode(lesson));
+      assert.equal(layers.length, 4);
+      assert.deepEqual(layers, [{ date: "YYYY-MM-DD" }, { label: "title" }, undefined, { date: "MM/DD" }]);
+   });
+
+   test("a card row with applyTo children leaves an undefined slot in the card layers", () => {
+      const card = describedCard({ parts: ["date"], applyTo: "children" });
+      const category = makeCategory("Week 1", [card], { row: { label: "title" } });
+      const tree = treeWith({ ".md": { row: { date: "YYYY-MM-DD" } } }, [category]);
+      const layers = tree.rowLayers(cardNode(card));
+      assert.equal(layers.length, 3);
+      assert.deepEqual(layers, [{ date: "YYYY-MM-DD" }, { label: "title" }, undefined]);
+   });
+});
+
+describe("LibraryTree row reach on a category", () => {
+   test("applyTo self shows the date and description on the category while cards and lessons stay default", () => {
+      const card = describedCard({});
+      const lesson = describedLesson(card);
+      const row: RowSetting = { parts: ["date", "description"], date: "MM/DD", applyTo: "self" };
+      const category = makeCategory("Week 1", [card], { row, date: DAY, description: CATEGORY_DESCRIPTION });
+      const tree = treeWith({}, [category]);
+      const categoryItem = itemFor(tree, categoryNode(category));
+      const cardItem = itemFor(tree, cardNode(card));
+      const lessonItem = itemFor(tree, lessonNode(lesson));
+      assert.deepEqual(categoryItem, { label: "Week 1", description: "10/19 · First steps" });
+      assert.deepEqual(cardItem, { label: "variables.md", description: DEFAULT_CARD_ROW });
+      assert.deepEqual(lessonItem, { label: undefined, description: DEFAULT_LESSON_ROW });
+   });
+
+   test("applyTo children renders the default row on the category and the parts on cards and lessons", () => {
+      const card = describedCard({});
+      const lesson = describedLesson(card);
+      const row: RowSetting = { parts: ["date"], date: "MM/DD", applyTo: "children" };
+      const category = makeCategory("Week 1", [card], { row, date: DAY, description: CATEGORY_DESCRIPTION });
+      const tree = treeWith({}, [category]);
+      const categoryItem = itemFor(tree, categoryNode(category));
+      const cardItem = itemFor(tree, cardNode(card));
+      const lessonItem = itemFor(tree, lessonNode(lesson));
+      assert.deepEqual(categoryItem, { label: "Week 1", description: CATEGORY_DESCRIPTION });
+      assert.equal(cardItem.description, "10/19");
+      assert.equal(lessonItem.description, "10/19");
+   });
+
+   test("a category row with applyTo children leaves an undefined slot in its own layers", () => {
+      const category = makeCategory("Week 1", [], { row: { parts: ["date"], applyTo: "children" } });
+      const tree = treeWith({}, [category]);
+      const layers = tree.rowLayers(categoryNode(category));
+      assert.equal(layers.length, 1);
+      assert.deepEqual(layers, [undefined]);
+   });
+
+   test("a category row with applyTo self leaves an undefined slot in the card and lesson layers", () => {
+      const card = describedCard({ label: "title" });
+      const lesson = describedLesson(card, { date: "MM/DD" });
+      const category = makeCategory("Week 1", [card], { row: { parts: ["date"], applyTo: "self" } });
+      const tree = treeWith({ ".cs": { row: { date: "YYYY-MM-DD" } } }, [category]);
+      const cardLayers = tree.rowLayers(cardNode(card));
+      const lessonLayers = tree.rowLayers(lessonNode(lesson));
+      assert.deepEqual(cardLayers, [undefined, undefined, { label: "title" }]);
+      assert.deepEqual(lessonLayers, [{ date: "YYYY-MM-DD" }, undefined, { label: "title" }, { date: "MM/DD" }]);
+   });
+
+   test("a category row with applyTo self still lists the layer in its own slot", () => {
+      const row: RowSetting = { parts: ["date"], applyTo: "self" };
+      const category = makeCategory("Week 1", [], { row });
+      const tree = treeWith({}, [category]);
+      const layers = tree.rowLayers(categoryNode(category));
+      assert.deepEqual(layers, [row]);
+   });
+
+   test("a category without a date shows only the description for date and description parts", () => {
+      const row: RowSetting = { parts: ["date", "description"], date: "MM/DD" };
+      const category = makeCategory("Week 1", [], { row, description: CATEGORY_DESCRIPTION });
+      const tree = treeWith({}, [category]);
+      const item = itemFor(tree, categoryNode(category));
+      assert.deepEqual(item, { label: "Week 1", description: CATEGORY_DESCRIPTION });
+   });
+
+   test("a category with neither a date nor a description shows an empty description", () => {
+      const category = makeCategory("Week 1", [], { row: { parts: ["date", "description"] } });
+      const tree = treeWith({}, [category]);
+      const item = itemFor(tree, categoryNode(category));
+      assert.equal(item.description, "");
+   });
+
+   test("the category date part honours the date pattern", () => {
+      const row: RowSetting = { parts: ["date"], date: "DD.MM.YYYY" };
+      const category = makeCategory("Week 1", [], { row, date: DAY });
+      const tree = treeWith({}, [category]);
+      const item = itemFor(tree, categoryNode(category));
+      assert.equal(item.description, "19.10.2026");
    });
 });

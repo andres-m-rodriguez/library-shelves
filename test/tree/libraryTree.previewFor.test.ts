@@ -14,13 +14,13 @@ const DAY = "2026-10-27";
 function makeCard(meta: CardMeta = {}, jsonPath = JSON_PATH): Card {
    const uri = vscode.Uri.file(CARD_PATH);
    const jsonUri = vscode.Uri.file(jsonPath);
-   return { uri, name: "variables.md", exists: true, meta, lessons: [], jsonUri, key: "variables.md" };
+   return { uri, name: "variables.md", exists: true, isFolder: false, day: DAY, meta, lessons: [], folders: [], jsonUri, key: "variables.md" };
 }
 
 function makeLesson(card: Card, meta: Partial<LessonMeta> = {}): Lesson {
    const uri = vscode.Uri.file(LESSON_PATH);
    const fullMeta: LessonMeta = { name: "declare.cs", ...meta };
-   const lesson: Lesson = { uri, exists: true, meta: fullMeta, card, day: DAY };
+   const lesson: Lesson = { uri, exists: true, listed: true, discovered: false, folderPath: "", meta: fullMeta, card, day: DAY };
    card.lessons.push(lesson);
    return lesson;
 }

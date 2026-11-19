@@ -22,6 +22,11 @@ export class ShelfMessageParser {
             return typeof value.prerequisite === "string" && typeof value.card === "string"
                ? { type: value.type, prerequisite: value.prerequisite, card: value.card }
                : undefined;
+         case "lessonLink":
+         case "lessonUnlink":
+            return typeof value.card === "string" && typeof value.prerequisite === "string" && typeof value.lesson === "string"
+               ? { type: value.type, card: value.card, prerequisite: value.prerequisite, lesson: value.lesson }
+               : undefined;
          case "positions": {
             const positions = this.positions(value.positions);
             return positions ? { type: "positions", positions } : undefined;

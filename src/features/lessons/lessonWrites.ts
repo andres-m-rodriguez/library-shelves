@@ -1,5 +1,6 @@
 import type { Card, LessonMeta } from "../../contracts";
 import { type JsonDocument, isCardMeta } from "../../library/jsonDocument";
+import { ensureCardEntry, ensureLessonEntry } from "../../library/writes";
 import { option, orElse } from "../../option";
 import { parsers } from "../../parsers";
 import type { Library } from "../../services/library";
@@ -14,14 +15,15 @@ export function appendLessons(library: Library, card: Card, added: LessonMeta[])
 
       for (const [key, meta] of parsers.libraryFile.cards(data)) {
          const lessons = orElse(option(meta.lessons), []);
-         if (key === card.key) {
-            own = lessons;
-            continue;
+         const isOwn = key === card.key;
+         if (isOwn) {
+            own = lessons.filter((lesson) => !addedNames.has(lesson.name));
          }
          const indexes: number[] = [];
          lessons.forEach((lesson, i) => {
             if (addedNames.has(lesson.name)) {
-               pool.set(lesson.name, lesson);
+               const { hidden: _hidden, ...shown } = lesson;
+               pool.set(lesson.name, shown);
                indexes.push(i);
             }
          });
@@ -31,6 +33,7 @@ export function appendLessons(library: Library, card: Card, added: LessonMeta[])
          }
       }
 
+      ensureCardEntry(doc, card.key);
       let order = Math.max(0, ...own.map((l) => orElse(option(l.order), 0)));
       for (const lesson of added) {
          order += 1;
@@ -43,6 +46,18 @@ export function appendLessons(library: Library, card: Card, added: LessonMeta[])
 
 
 
+export function hideLessonEntries(doc: JsonDocument, cardKey: string, names: Set<string>): number {
+   let hidden = 0;
+   for (const name of names) {
+      const index = ensureLessonEntry(doc, cardKey, name);
+      if (index >= 0) {
+         doc.set([cardKey, "lessons", index], { name, hidden: true });
+         hidden += 1;
+      }
+   }
+   return hidden;
+}
+
 export function removeLessonEntries(doc: JsonDocument, cardKey: string, names: Set<string>): number {
    const card = option(doc.data()[cardKey]);
    if (!card.some || !isCardMeta(card.value)) {
@@ -54,10 +69,16 @@ export function removeLessonEntries(doc: JsonDocument, cardKey: string, names: S
       doc.remove([cardKey, "lessons", index]);
    }
    const kept = lessons.filter((l) => !names.has(l.name));
-   if (removedIndexes.length && kept.every((l) => option(l.order).some)) {
+   const shown = kept.filter((l) => l.hidden !== true);
+   if (removedIndexes.length && shown.every((l) => option(l.order).some)) {
+      let position = 0;
       kept.forEach((lesson, i) => {
-         if (lesson.order !== i + 1) {
-            doc.set([cardKey, "lessons", i, "order"], i + 1);
+         if (lesson.hidden === true) {
+            return;
+         }
+         position += 1;
+         if (lesson.order !== position) {
+            doc.set([cardKey, "lessons", i, "order"], position);
          }
       });
    }

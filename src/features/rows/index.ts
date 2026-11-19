@@ -1,10 +1,11 @@
 import * as vscode from "vscode";
 import type { Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
-import { writeCardIcon, writeCategoryIcon } from "../../library/writes";
+import { writeCardIcon, writeCategoryIcon, writeFolderIcon } from "../../library/writes";
 import { none, option, raw, type Option } from "../../option";
 import { removeCards } from "../cards";
 import { removeCategory } from "../categories";
+import { removeFolder } from "../folders";
 import { removeLessons } from "../lessons";
 import { configurePreview } from "./configurePreview";
 import { configureRow } from "./configureRow";
@@ -31,7 +32,11 @@ async function setIcon(ctx: FeatureContext, node: Option<Node>): Promise<void> {
       const { category } = node.value;
       return ctx.dialogs.pickIcon(ctx.tree, category.name, option(category.meta.icon), (icon) => writeCategoryIcon(category, raw(icon)));
    }
-   ctx.dialogs.info("Right-click a category or card in the Library view to set its icon.");
+   if (node.some && node.value.kind === "folder") {
+      const { folder } = node.value;
+      return ctx.dialogs.pickIcon(ctx.tree, folder.name, option(folder.meta.icon), (icon) => writeFolderIcon(folder, raw(icon)));
+   }
+   ctx.dialogs.info("Right-click a category, card or folder in the Library view to set its icon.");
 }
 
 async function removeSelection(ctx: FeatureContext): Promise<void> {
@@ -47,6 +52,8 @@ async function removeSelection(ctx: FeatureContext): Promise<void> {
          return removeCards(ctx, none);
       case "category":
          return removeCategory(ctx, none);
+      case "folder":
+         return removeFolder(ctx, none);
       case "day":
          ctx.dialogs.info("Select a lesson, card or category in the Library view to remove it.");
    }

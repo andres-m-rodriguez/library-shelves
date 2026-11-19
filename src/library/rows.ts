@@ -1,4 +1,4 @@
-import type { RowConfig, RowLabel, RowPart, RowSetting } from "../contracts";
+import type { RowConfig, RowLabel, RowPart, RowReach, RowSetting } from "../contracts";
 import { dayLabel, parseDay } from "../dates";
 
 export interface DateFormat {
@@ -38,6 +38,8 @@ export const DATE_TOKENS: [string, string][] = [
 ];
 
 export const ROW_LABELS: RowLabel[] = ["fileName", "title"];
+export const ROW_REACHES: RowReach[] = ["all", "self", "children"];
+export const DEFAULT_REACH: RowReach = "all";
 export const ROW_PARTS: RowPart[] = ["fileName", "title", "date", "description", "tags"];
 export const CARD_PARTS: RowPart[] = ["fileName", "title", "description"];
 
@@ -69,7 +71,23 @@ export function sanitizeRow(value: unknown): RowSetting | undefined {
    if (typeof raw.date === "string" && raw.date.trim()) {
       setting.date = raw.date.trim();
    }
+   if (typeof raw.applyTo === "string" && isRowReach(raw.applyTo)) {
+      setting.applyTo = raw.applyTo;
+   }
    return setting;
+}
+
+export function reachOf(setting: RowSetting | undefined): RowReach {
+   const clean = sanitizeRow(setting);
+   return clean === undefined || clean.applyTo === undefined ? DEFAULT_REACH : clean.applyTo;
+}
+
+export function appliesToSelf(setting: RowSetting | undefined): boolean {
+   return reachOf(setting) !== "children";
+}
+
+export function appliesToChildren(setting: RowSetting | undefined): boolean {
+   return reachOf(setting) !== "self";
 }
 
 export function resolveRow(layers: (RowSetting | undefined)[]): RowConfig {
@@ -110,6 +128,10 @@ export function isRowLabel(value: string): value is RowLabel {
 
 export function isRowPart(value: string): value is RowPart {
    return ROW_PARTS.includes(value as RowPart);
+}
+
+export function isRowReach(value: string): value is RowReach {
+   return ROW_REACHES.includes(value as RowReach);
 }
 
 function tokenValue(date: Date, token: string): string {
