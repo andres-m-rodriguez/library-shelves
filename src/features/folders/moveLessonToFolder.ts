@@ -11,12 +11,12 @@ type TargetItem = vscode.QuickPickItem & ({ role: "root" } | { role: "folder"; p
 export async function moveLessonToFolder(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const lessons = ctx.selection.targetsOfKind(node, "lesson").map((n) => n.lesson);
    if (!lessons.length) {
-      ctx.dialogs.info("Select one or more lessons in the Library view to move them to a folder.");
+      ctx.dialogs.info("Select one or more items in the Library view to move them to a folder.");
       return;
    }
    const card = lessons[0].card;
    if (lessons.some((lesson) => lesson.card !== card)) {
-      ctx.dialogs.info("Select lessons of one card at a time. Folders belong to a card.");
+      ctx.dialogs.info("Select items of one module at a time. Folders belong to a module.");
       return;
    }
    const destination = await pickDestination(ctx, card);
@@ -29,7 +29,7 @@ export async function moveLessonToFolder(ctx: FeatureContext, node: Option<Node>
       moved = setLessonFolder(doc, card.key, names, destination.value);
    });
    const where = destination.value || card.name;
-   ctx.dialogs.status(`moved ${plural(moved, "lesson")} to ${where}`);
+   ctx.dialogs.status(`moved ${plural(moved, "item")} to ${where}`);
 }
 
 async function pickDestination(ctx: FeatureContext, card: Card): Promise<Option<string>> {
@@ -54,8 +54,8 @@ async function pickDestination(ctx: FeatureContext, card: Card): Promise<Option<
          return some(pick.value.path);
       case "create": {
          const typed = await ctx.dialogs.input({
-            prompt: `Name of the new virtual folder in ${card.name}. Use / to nest, for example Lessons/Basics`,
-            placeHolder: "Lessons",
+            prompt: `Name of the new virtual folder in ${card.name}. Use / to nest, for example Exercises/Basics`,
+            placeHolder: "Exercises",
             validateInput: (value) => validateFolderName(value, true),
          });
          return typed.some ? some(normalizeFolderPath(typed.value)) : none;

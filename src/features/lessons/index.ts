@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import type { Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
-import { option } from "../../option";
+import { none, option } from "../../option";
 import { addLesson } from "./addLesson";
 import { clearLessons } from "./clearLessons";
 import { newLessonFile } from "./newLessonFile";
@@ -17,6 +17,16 @@ export function register(ctx: FeatureContext): void {
       vscode.commands.registerCommand("library.removeLesson", (node?: Node) => removeLessons(ctx, option(node))),
       vscode.commands.registerCommand("library.clearLessons", (node?: Node) => clearLessons(ctx, option(node))),
       vscode.commands.registerCommand("library.runLesson", (target?: Node | vscode.Uri) => runLesson(ctx, option(target))),
+      vscode.commands.registerCommand("library.runSelected", () => runSelected(ctx)),
       watchTerminal(),
    );
+}
+
+function runSelected(ctx: FeatureContext): void {
+   const target = ctx.selection.first(none);
+   if (!target.some) {
+      ctx.dialogs.info("Select an item or a module file in the Library view to run it.");
+      return;
+   }
+   runLesson(ctx, target);
 }

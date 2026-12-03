@@ -124,7 +124,7 @@ function titleFor(tree: LibraryTree): string {
       return "Filter";
    }
    const shown = countVisibleLessons(tree, none);
-   return `Filter · ${shown} of ${plural(total, "lesson")}`;
+   return `Filter · ${shown} of ${plural(total, "item")}`;
 }
 
 function rowsFor(controller: FilterController): Row[] {

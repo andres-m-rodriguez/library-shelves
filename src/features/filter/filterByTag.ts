@@ -22,17 +22,17 @@ export async function pickTag(ctx: FeatureContext, controller: FilterController)
       }
    }
    if (!counts.size) {
-      ctx.dialogs.info("No lesson has tags yet.");
+      ctx.dialogs.info("No item has tags yet.");
       return;
    }
 
    const active = new Set(parsers.filterQuery.termsFor(controller.current, "tag"));
    const items = sortedByCount(counts).map(([key, count]): Item => {
       const shown = orElse(option(spelling.get(key)), key);
-      return { label: shown, description: plural(count, "lesson"), picked: active.has(key), tag: shown };
+      return { label: shown, description: plural(count, "item"), picked: active.has(key), tag: shown };
    });
    const picks = await ctx.dialogs.pickMany(items, {
-      placeHolder: "Show only lessons with all of these tags. Pick none to drop the tag filter",
+      placeHolder: "Show only items with all of these tags. Pick none to drop the tag filter",
       matchOnDescription: true,
    });
    if (picks.some) {

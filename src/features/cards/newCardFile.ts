@@ -18,7 +18,7 @@ export async function newCardFile(ctx: FeatureContext, node: Option<Node>): Prom
    }
    const folder = path.dirname(jsonUri.value.fsPath);
    const typed = await ctx.dialogs.input({
-      prompt: category.some ? `Name of the new card file in ${category.value.name}. No extension means .md` : "Name of the new card file. No extension means .md",
+      prompt: category.some ? `Name of the new module file in ${category.value.name}. No extension means .md` : "Name of the new module file. No extension means .md",
       placeHolder: "loops.md",
       validateInput: async (value) => {
          const invalid = option(parsers.fileName.validate(value));
@@ -28,7 +28,7 @@ export async function newCardFile(ctx: FeatureContext, node: Option<Node>): Prom
          const fileName = parsers.fileName.withDefaultExtension(value, DEFAULT_CARD_EXTENSION);
          const candidate = vscode.Uri.file(path.join(folder, fileName));
          const alreadyThere = await exists(candidate);
-         return alreadyThere ? `${fileName} already exists. Use Add Card to list it instead.` : "";
+         return alreadyThere ? `${fileName} already exists. Use Add Existing Files as Modules to list it instead.` : "";
       },
    });
    if (!typed.some) {
@@ -59,5 +59,5 @@ function initialContent(fileName: string): string {
       const title = path.basename(fileName, path.extname(fileName));
       return `# ${title}\n`;
    }
-   return headerFor(fileName, "card");
+   return headerFor(fileName, "module");
 }

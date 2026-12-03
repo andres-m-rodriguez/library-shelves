@@ -14,15 +14,19 @@ import {
    type ShelfBackground,
    type ShelfGraph,
    type ShelfMessage,
+   type ShelfModel,
    type ShelfRef,
+   type ShelfReply,
 } from "../../contracts";
 import type { FeatureContext } from "../../extension";
 import { buildShelf, resolveShelfRef } from "../../library/shelf";
 import { none, option, orElse, some, type Option } from "../../option";
 import { parsers } from "../../parsers";
+import { moveCard, saveCardDetails, saveLessonDetails } from "./detailsEdits";
 import { link, resetLayout, savePositions, setGraphOption, unlink } from "./graphEdits";
 import { linkLessons, unlinkLessons } from "./lessonLinks";
 import { EMPTY_LIBRARY } from "./newLibrary";
+import { addExistingModules, createModule } from "./newModule";
 
 type NodeAction = Exclude<ShelfAction, "open" | "run">;
 
@@ -41,9 +45,27 @@ const COMMANDS: Record<NodeAction, string> = {
    removeCategory: "library.removeCategory",
 };
 
+const QUEUED_WRITES: ReadonlySet<ShelfMessage["type"]> = new Set([
+   "cardDetails",
+   "lessonDetails",
+   "link",
+   "unlink",
+   "lessonLink",
+   "lessonUnlink",
+   "createCard",
+   "moveCard",
+]);
+
+interface Channel {
+   send: () => void;
+   reply: (message: ShelfReply) => void;
+}
+
 // Shows a library file as shelves of cards. The page only displays the model built from the
 // Library tree; every change goes through the same commands the tree uses.
 export class ShelfEditor implements vscode.CustomTextEditorProvider {
+   private writes: Promise<void> = Promise.resolve();
+
    constructor(private readonly ctx: FeatureContext) {}
 
    async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
@@ -60,10 +82,12 @@ export class ShelfEditor implements vscode.CustomTextEditorProvider {
             send();
          }
       });
+      const reply = (message: ShelfReply) => void panel.webview.postMessage(message);
+      const channel: Channel = { send, reply };
       const received = panel.webview.onDidReceiveMessage((raw: unknown) => {
          const message = option(parsers.shelfMessage.parse(raw));
          if (message.some) {
-            void this.handle(document, message.value, send);
+            this.receive(document, message.value, channel);
          }
       });
       panel.onDidDispose(() => {
@@ -79,14 +103,41 @@ export class ShelfEditor implements vscode.CustomTextEditorProvider {
 
    private model(document: vscode.TextDocument, webview: vscode.Webview): object {
       const shelf = buildShelf(document.uri.fsPath, this.ctx.tree.categories, this.ctx.tree.uncategorized);
+      const icons = this.iconUrls(shelf, webview);
       return {
          ...shelf,
+         icons,
          background: this.background(document, webview),
          cardStyle: cardStyleSetting(),
          graph: this.graph(document),
          fileName: path.basename(document.uri.fsPath),
          inWorkspace: option(vscode.workspace.getWorkspaceFolder(document.uri)).some,
       };
+   }
+
+   private iconUrls(shelf: ShelfModel, webview: vscode.Webview): Record<string, string> {
+      const grouped = shelf.categories.flatMap((category) => category.cards);
+      const cards = [...grouped, ...shelf.uncategorized];
+      const urls: Record<string, string> = {};
+      const allowed = orElse(option(webview.options.localResourceRoots), []);
+      const roots = [...allowed];
+      const known = new Set(roots.map((root) => root.fsPath.toLowerCase()));
+      for (const card of cards) {
+         const file = option(this.ctx.tree.icons.preview.get(card.icon));
+         if (!file.some) {
+            continue;
+         }
+         const folder = path.dirname(file.value.fsPath);
+         if (!known.has(folder.toLowerCase())) {
+            known.add(folder.toLowerCase());
+            roots.push(vscode.Uri.file(folder));
+         }
+         urls[card.icon] = webview.asWebviewUri(file.value).toString();
+      }
+      if (roots.length > allowed.length) {
+         webview.options = { ...webview.options, localResourceRoots: roots };
+      }
+      return urls;
    }
 
    // An empty image means no background. Only files inside the library's folder can be shown.
@@ -117,10 +168,20 @@ export class ShelfEditor implements vscode.CustomTextEditorProvider {
       };
    }
 
-   private async handle(document: vscode.TextDocument, message: ShelfMessage, send: () => void): Promise<void> {
+   private receive(document: vscode.TextDocument, message: ShelfMessage, channel: Channel): void {
+      if (!QUEUED_WRITES.has(message.type)) {
+         void this.handle(document, message, channel);
+         return;
+      }
+      const run = () => this.handle(document, message, channel);
+      const next = this.writes.then(run);
+      this.writes = next.catch((error: unknown) => console.error(error));
+   }
+
+   private async handle(document: vscode.TextDocument, message: ShelfMessage, channel: Channel): Promise<void> {
       switch (message.type) {
          case "ready":
-            send();
+            channel.send();
             return;
          case "newCard":
             await vscode.commands.executeCommand("library.newCard");
@@ -161,6 +222,23 @@ export class ShelfEditor implements vscode.CustomTextEditorProvider {
          case "graphEdges":
             await setGraphOption(this.ctx, document.uri, "edges", message.value);
             return;
+         case "cardDetails":
+            await saveCardDetails(this.ctx, document.uri, message.card, message.patch);
+            return;
+         case "lessonDetails":
+            await saveLessonDetails(this.ctx, document.uri, message.card, message.lesson, message.patch);
+            return;
+         case "createCard": {
+            const created = await createModule(this.ctx, document.uri, message.category, message.name, message.kind);
+            channel.reply(created);
+            return;
+         }
+         case "addExisting":
+            await addExistingModules(this.ctx, document.uri, message.category);
+            return;
+         case "moveCard":
+            await moveCard(this.ctx, document.uri, message.card, message.category, message.before);
+            return;
          case "action":
             await this.act(document, message.action, message.ref);
       }
@@ -170,7 +248,7 @@ export class ShelfEditor implements vscode.CustomTextEditorProvider {
       const { tree } = this.ctx;
       const node = option(resolveShelfRef(document.uri.fsPath, tree.categories, tree.uncategorized, ref));
       if (!node.some) {
-         this.ctx.dialogs.info("That item is no longer in the library.");
+         this.ctx.dialogs.info("That entry is no longer in the library.");
          return;
       }
       if (action === "open" || action === "run") {
@@ -204,13 +282,15 @@ function pageHtml(webview: vscode.Webview, media: vscode.Uri): string {
    const script = webview.asWebviewUri(vscode.Uri.joinPath(media, "shelf.js")).toString();
    const graphScript = webview.asWebviewUri(vscode.Uri.joinPath(media, "graph.js")).toString();
    const style = webview.asWebviewUri(vscode.Uri.joinPath(media, "shelf.css")).toString();
+   const codicons = webview.asWebviewUri(vscode.Uri.joinPath(media, "codicon.css")).toString();
    const nonce = randomBytes(16).toString("hex");
    return `<!DOCTYPE html>
 <html lang="en">
 <head>
    <meta charset="UTF-8">
-   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; img-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
+   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; img-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <link href="${codicons}" rel="stylesheet">
    <link href="${style}" rel="stylesheet">
 </head>
 <body>
@@ -219,27 +299,31 @@ function pageHtml(webview: vscode.Webview, media: vscode.Uri): string {
          <button id="page-shelves" role="tab">Shelves</button>
          <button id="page-graph" role="tab">Graph</button>
       </div>
-      <input id="search" type="text" placeholder="Search cards and lessons" spellcheck="false" aria-label="Search cards and lessons">
+      <input id="search" type="text" placeholder="Search modules and items" spellcheck="false" aria-label="Search modules and items">
       <button id="filter" title="Filter the shelves" aria-label="Filter the shelves" aria-haspopup="true" aria-expanded="false">
          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 2h13L9.5 8.2V13l-3 1.5V8.2z"/></svg>
          <span id="filter-count"></span>
       </button>
-      <select id="card-style" title="How the cards look" aria-label="How the cards look">
-         <option value="classic">Classic cards</option>
+      <select id="card-style" title="How the modules look" aria-label="How the modules look">
+         <option value="classic">Classic</option>
          <option value="reveal">Reveal on hover</option>
          <option value="cover">Book covers</option>
       </select>
       <span id="count"></span>
       <span class="spacer"></span>
-      <button id="new-card" class="primary">New Card</button>
+      <button id="new-card" class="primary">New Module</button>
       <button id="new-category">New Category</button>
       <button id="background" title="Set a picture or an animated GIF behind the shelves">Background</button>
       <button id="open-text" title="Open this library as text">Edit as Text</button>
    </header>
    <div id="filter-bar" hidden></div>
-   <main id="shelves"></main>
+   <div id="workspace">
+      <main id="shelves"></main>
+      <aside id="details" aria-label="Details" hidden></aside>
+   </div>
    <div id="filter-panel" role="dialog" aria-label="Filter the shelves" hidden></div>
    <div id="menu" role="menu" hidden></div>
+   <div id="appearance" role="dialog" aria-label="Color and icon" hidden></div>
    <script nonce="${nonce}" src="${graphScript}"></script>
    <script nonce="${nonce}" src="${script}"></script>
 </body>

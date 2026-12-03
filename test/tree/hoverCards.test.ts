@@ -123,7 +123,7 @@ describe("HoverCards lesson", () => {
       assert.ok(hasLink(value, "Run"));
       assert.ok(hasLink(value, "Open"));
       assert.ok(hasLink(value, "Edit Details"));
-      assert.ok(hasLink(value, "Open Card"));
+      assert.ok(hasLink(value, "Open Module"));
       assert.ok(hasLink(value, "Color"));
       assert.ok(hasLink(value, "Preview"));
    });
@@ -146,7 +146,7 @@ describe("HoverCards lesson", () => {
       assert.ok(hasLink(value, "Run"));
       assert.ok(hasLink(value, "Open"));
       assert.ok(hasLink(value, "Edit Details"));
-      assert.ok(!hasLink(value, "Open Card"));
+      assert.ok(!hasLink(value, "Open Module"));
       assert.ok(!hasLink(value, "Color"));
       assert.ok(!hasLink(value, "Preview"));
       assert.equal(countOf(value, SEPARATOR), 1);
@@ -229,7 +229,7 @@ describe("HoverCards card", () => {
       assert.ok(value.includes("> A variable holds a value.\n> Name it after what it holds."));
       assert.ok(!value.includes("Intro to storage"));
       assert.ok(hasLink(value, "Open"));
-      assert.ok(hasLink(value, "Add Lesson"));
+      assert.ok(hasLink(value, "Add Item"));
       assert.ok(hasLink(value, "Move"));
       assert.ok(hasLink(value, "Icon"));
       assert.ok(!hasLink(value, "Run"));
@@ -242,7 +242,7 @@ describe("HoverCards card", () => {
       const value = await render(cardNode(card), config);
       assert.ok(!value.includes("> "));
       assert.ok(value.includes("$(folder) Week 1"));
-      assert.ok(value.includes("$(list-unordered) 0 lessons"));
+      assert.ok(value.includes("$(list-unordered) 0 items"));
    });
 
    test("run alone on a markdown card produces no links", async () => {
@@ -318,11 +318,11 @@ describe("HoverCards category", () => {
       const value = await render(categoryNode(category), FULL_PREVIEW);
       assert.ok(value.startsWith("$(folder) **Week 1**"));
       assert.ok(value.includes("First steps"));
-      assert.ok(value.includes("$(book) 1 card"));
-      assert.ok(value.includes("$(list-unordered) 1 lesson"));
+      assert.ok(value.includes("$(book) 1 module"));
+      assert.ok(value.includes("$(list-unordered) 1 item"));
       assert.ok(value.includes("\n\nvariables.md\n\n"));
-      assert.ok(hasLink(value, "Add Card"));
-      assert.ok(hasLink(value, "New Card File"));
+      assert.ok(hasLink(value, "Add Module"));
+      assert.ok(hasLink(value, "New Module"));
       assert.ok(hasLink(value, "Rename"));
       assert.ok(hasLink(value, "Preview"));
    });
@@ -389,9 +389,9 @@ describe("HoverCards visibility", () => {
       const lesson = makeLesson(card);
       const value = await render(dayNode([lesson]), NO_PREVIEW);
       assert.ok(value.startsWith("$(calendar) **"));
-      assert.ok(value.includes("1 lesson"));
+      assert.ok(value.includes("1 item"));
       assert.ok(value.includes("variables.md / declare.cs"));
-      assert.ok(value.endsWith("Drop a lesson here to set its date."));
+      assert.ok(value.endsWith("Drop an item here to set its date."));
       assert.ok(!value.includes("command:"));
    });
 });
@@ -562,7 +562,7 @@ describe("HoverCards folder cards", () => {
       const value = await render(cardNode(card), FULL_PREVIEW);
       assert.ok(!hasLink(value, "Run"));
       assert.ok(hasLink(value, "Open"));
-      assert.ok(hasLink(value, "Add Lesson"));
+      assert.ok(hasLink(value, "Add Item"));
       assert.ok(value.includes("Program.cs"));
    });
 

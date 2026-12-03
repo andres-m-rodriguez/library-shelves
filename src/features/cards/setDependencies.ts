@@ -14,7 +14,7 @@ type Item = vscode.QuickPickItem & { key: string };
 export async function setDependencies(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const card = ctx.selection.cardOf(node);
    if (!card.some) {
-      ctx.dialogs.info("Select a card to choose what it depends on.");
+      ctx.dialogs.info("Select a module to choose what it depends on.");
       return;
    }
    const opened = await ctx.library.open(card.value.jsonUri);
@@ -35,11 +35,11 @@ export async function setDependencies(ctx: FeatureContext, node: Option<Node>): 
          picked: current.includes(key),
       }));
    if (!items.length) {
-      ctx.dialogs.info(`There is no other card ${card.value.name} could depend on.`);
+      ctx.dialogs.info(`There is no other module ${card.value.name} could depend on.`);
       return;
    }
    const picks = await ctx.dialogs.pickMany(items, {
-      placeHolder: `Cards that ${card.value.name} builds on`,
+      placeHolder: `Modules that ${card.value.name} builds on`,
       matchOnDescription: true,
    });
    if (!picks.some) {

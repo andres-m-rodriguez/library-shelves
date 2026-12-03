@@ -12,14 +12,14 @@ import { appendLessons } from "./lessonWrites";
 export async function newLessonFile(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const card = ctx.selection.cardOf(node);
    if (!card.some) {
-      ctx.dialogs.info("Select a card in the Library view first.");
+      ctx.dialogs.info("Select a module, or something inside one, in the Library view first.");
       return;
    }
    const jsonFolder = path.dirname(card.value.jsonUri.fsPath);
    const place = placeOf(ctx.selection.first(node), card.value, jsonFolder);
    const prompt = place.inside.some
-      ? `New lesson file in ${place.inside.value}/. No extension means .cs`
-      : `New lesson file for ${card.value.name}. No extension means .cs`;
+      ? `New item file in ${place.inside.value}/. No extension means .cs`
+      : `New item file for ${card.value.name}. No extension means .cs`;
    const typed = await ctx.dialogs.input({
       prompt,
       placeHolder: "declare.cs",

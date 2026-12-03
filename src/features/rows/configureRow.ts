@@ -63,15 +63,15 @@ const INHERITED_SUFFIX = " (inherited)";
 const DEFAULT_SUFFIX = " (default)";
 
 const CARD_REACH_NAMES: Record<RowReach, string> = {
-   all: "this card and its lessons",
-   self: "only this card",
-   children: "only its lessons",
+   all: "this module and its items",
+   self: "only this module",
+   children: "only its items",
 };
 
 const CATEGORY_REACH_NAMES: Record<RowReach, string> = {
    all: "this category and everything inside",
    self: "only this category",
-   children: "only the cards and lessons inside",
+   children: "only the modules and items inside",
 };
 
 const DATE_TOKEN_LIST = DATE_TOKENS.map(([token]) => token).join(", ");
@@ -81,7 +81,7 @@ const DATE_TOKEN_MEANINGS = DATE_TOKENS.map(([token, meaning]) => `${token} ${me
 export async function configureRow(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const target = ctx.selection.first(node);
    if (!target.some || target.value.kind === "day" || target.value.kind === "folder") {
-      ctx.dialogs.info("Right-click a category, card or lesson in the Library view to configure its row.");
+      ctx.dialogs.info("Right-click a category, module or item in the Library view to change its row layout.");
       return;
    }
    const row = target.value;
@@ -267,7 +267,7 @@ async function editParts(ctx: FeatureContext, state: RowState, effective: RowCon
    const items: PartItem[] = ROW_PARTS.map((part) => ({
       part,
       label: `$(${PART_ICONS[part]}) ${ROW_PART_NAMES[part]}`,
-      description: CARD_PARTS.includes(part) ? "" : "lessons only",
+      description: CARD_PARTS.includes(part) ? "" : "items only",
    }));
    const picked = items.filter((item) => effective.parts.includes(item.part));
    const choice = await ctx.dialogs.pickParts(items, picked, {
@@ -300,7 +300,7 @@ async function editDate(ctx: FeatureContext, state: RowState, effective: RowConf
    }
    const pick = await ctx.dialogs.pick(items, {
       title: `Date format for ${state.label}`,
-      placeHolder: "How lesson dates read in the row",
+      placeHolder: "How item dates read in the row",
       matchOnDescription: true,
       matchOnDetail: true,
    });

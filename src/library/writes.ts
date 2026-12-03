@@ -1,5 +1,5 @@
 import type * as vscode from "vscode";
-import { BACKGROUND_KEY, CATEGORIES_KEY, FILE_TYPES_KEY, GRAPH_KEY, SCHEMA_KEY, type Card, type Category, type Lesson, type LessonFolder, type LessonMeta } from "../contracts";
+import { BACKGROUND_KEY, CATEGORIES_KEY, FILE_TYPES_KEY, GRAPH_KEY, SCHEMA_KEY, type Card, type Category, type FolderMeta, type Lesson, type LessonFolder, type LessonMeta } from "../contracts";
 import { contentsCategory, isContentsKey, normalizeFolderPath } from "./cardContents";
 import { isCardMeta, isCategoryMeta, openForEdit, type JsonDocument } from "./jsonDocument";
 
@@ -96,6 +96,21 @@ export async function writeLessonOrder(jsonUri: vscode.Uri, cardKey: string, ord
       doc.set([cardKey, "lessons"], lessons);
    } else {
       doc.set([cardKey], { lessons });
+   }
+   await doc.save();
+}
+
+export async function writeFolderEntries(jsonUri: vscode.Uri, cardKey: string, entries: FolderMeta[]): Promise<void> {
+   const opened = await openForEdit(jsonUri);
+   if (!opened) {
+      return;
+   }
+   const { doc } = opened;
+   if (!ensureCardEntry(doc, cardKey)) {
+      return;
+   }
+   for (const entry of entries) {
+      doc.set([cardKey, "folders", -1], entry);
    }
    await doc.save();
 }

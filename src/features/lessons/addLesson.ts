@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 import { type Card, isLibraryFile, type Lesson, type LessonMeta, LIBRARY_FILE, type Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
 import { toRelative } from "../../library/files";
-import { flatMap, nonEmpty, option, type Option } from "../../option";
+import { flatMap, nonEmpty, none, option, some, type Option } from "../../option";
 import { EXCLUDE_GLOB } from "../../services";
 import { appendLessons } from "./lessonWrites";
 
@@ -12,7 +12,7 @@ type FileItem = vscode.QuickPickItem & { name: string };
 export async function addLesson(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const card = ctx.selection.cardOf(node);
    if (!card.some) {
-      ctx.dialogs.info("Select a card (or one of its lessons) in the Library view first.");
+      ctx.dialogs.info("Select a module (or one of its items) in the Library view first.");
       return;
    }
    const items = await candidateFiles(ctx, card.value);
@@ -20,11 +20,13 @@ export async function addLesson(ctx: FeatureContext, node: Option<Node>): Promis
       ctx.dialogs.info(`Every file next to ${LIBRARY_FILE} is already in ${card.value.name}.`);
       return;
    }
-   const picked = await ctx.dialogs.pickManyInOrder(items, `Add files to ${card.value.name} (files from other cards are moved here)`);
+   const folder = virtualFolderOf(ctx.selection.first(node));
+   const where = folder.some ? `${card.value.name} / ${folder.value}` : card.value.name;
+   const picked = await ctx.dialogs.pickManyInOrder(items, `Add files to ${where} (files from other modules are moved here)`);
    if (!picked.length) {
       return;
    }
-   const added: LessonMeta[] = picked.map((item) => ({ name: item.name }));
+   const added: LessonMeta[] = picked.map((item) => (folder.some ? { name: item.name, folder: folder.value } : { name: item.name }));
    if (added.length === 1) {
       const typed = await ctx.dialogs.input({
          prompt: `Title for ${added[0].name} (optional, Escape to skip)`,
@@ -38,7 +40,12 @@ export async function addLesson(ctx: FeatureContext, node: Option<Node>): Promis
    await appendLessons(ctx.library, card.value, added);
 }
 
-
+function virtualFolderOf(node: Option<Node>): Option<string> {
+   if (!node.some || node.value.kind !== "folder" || node.value.folder.physical) {
+      return none;
+   }
+   return some(node.value.folder.path);
+}
 
 async function candidateFiles(ctx: FeatureContext, card: Card): Promise<FileItem[]> {
    const folder = path.dirname(card.jsonUri.fsPath);

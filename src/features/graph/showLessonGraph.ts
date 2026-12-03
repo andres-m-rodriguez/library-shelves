@@ -23,7 +23,7 @@ let current: Option<OpenGraph> = none;
 export function showLessonGraph(ctx: FeatureContext, node: Option<Node>): void {
    const card = ctx.selection.cardOf(node);
    if (!card.some) {
-      ctx.dialogs.info("Select a card, or something inside one, in the Library view to see its lesson graph.");
+      ctx.dialogs.info("Select a module, or something inside one, in the Library view to see its item graph.");
       return;
    }
    const open = current.some ? current.value : createPanel(ctx);
@@ -40,7 +40,7 @@ export function watchGraph(ctx: FeatureContext): vscode.Disposable {
 
 function createPanel(ctx: FeatureContext): OpenGraph {
    const options: vscode.WebviewOptions = { enableScripts: true, localResourceRoots: [] };
-   const panel = vscode.window.createWebviewPanel("libraryLessonGraph", "Lesson Graph", vscode.ViewColumn.Beside, options);
+   const panel = vscode.window.createWebviewPanel("libraryLessonGraph", "Item Graph", vscode.ViewColumn.Beside, options);
    const bytes = randomBytes(16);
    const open: OpenGraph = { panel, nonce: bytes.toString("hex"), json: "", key: "", html: "" };
    panel.onDidDispose(() => {
@@ -61,11 +61,11 @@ function render(ctx: FeatureContext): void {
    }
    const open = current.value;
    const card = cardOf(ctx, open);
-   const title = card.some ? `Lesson graph of ${card.value.name}` : "Lesson graph";
+   const title = card.some ? `Item graph of ${card.value.name}` : "Item graph";
    const html = card.some
       ? graphHtml(ctx, card.value, title, open.nonce)
-      : renderMessageHtml(title, open.nonce, "This card is no longer in the library. Open the graph from another card.");
-   open.panel.title = card.some ? `Graph: ${card.value.name}` : "Lesson Graph";
+      : renderMessageHtml(title, open.nonce, "This module is no longer in the library. Open the graph from another module.");
+   open.panel.title = card.some ? `Graph: ${card.value.name}` : "Item Graph";
    if (html !== open.html) {
       open.html = html;
       open.panel.webview.html = html;

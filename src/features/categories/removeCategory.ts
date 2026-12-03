@@ -19,8 +19,8 @@ export async function removeCategory(ctx: FeatureContext, node: Option<Node>): P
    const count = category.value.cards.length;
    const cardLessons = category.value.cards.reduce((sum, card) => sum + card.lessons.length, 0);
    const ownLessons = categoryLessonCount(category.value) - cardLessons;
-   const cardsKept = count ? `Its ${plural(count, "card")} stay in the library and on disk, but become uncategorized.` : "It has no cards.";
-   const lessonsDropped = ownLessons ? ` The ${plural(ownLessons, "lesson")} listed directly under it leave the library; the files stay on disk.` : "";
+   const cardsKept = count ? `Its ${plural(count, "module")} stay in the library and on disk, but become uncategorized.` : "It has no modules.";
+   const lessonsDropped = ownLessons ? ` The ${plural(ownLessons, "item")} listed directly under it leave the library; the files stay on disk.` : "";
    const confirmed = await ctx.dialogs.confirm({
       question: `Remove the category "${name}"?`,
       action: "Remove",
@@ -41,7 +41,7 @@ export async function removeCategory(ctx: FeatureContext, node: Option<Node>): P
       }
    }
    await batch.saveAll();
-   ctx.dialogs.status(uncategorized ? `removed category ${name}, ${plural(uncategorized, "card")} uncategorized` : `removed category ${name}`);
+   ctx.dialogs.status(uncategorized ? `removed category ${name}, ${plural(uncategorized, "module")} uncategorized` : `removed category ${name}`);
 }
 
 function removeCategoryEntries(doc: JsonDocument, name: string): number {

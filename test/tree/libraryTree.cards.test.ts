@@ -8,7 +8,7 @@ const JSON_PATH = "C:/library/library.json";
 const FILE_CARD_PATH = "C:/library/variables.md";
 const FOLDER_CARD_PATH = "C:/library/week1";
 const DAY = "2026-10-19";
-const MISSING_TOOLTIP = "The library lists this card, but the file or folder does not exist";
+const MISSING_TOOLTIP = "The library lists this module, but the file or folder does not exist";
 
 interface CardOptions {
    isFolder?: boolean;

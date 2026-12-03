@@ -16,17 +16,17 @@ interface LessonPair {
 export async function linkLessons(ctx: FeatureContext, uri: vscode.Uri, cardKey: string, prerequisite: string, lessonName: string): Promise<void> {
    const pair = findPair(ctx, uri, cardKey, lessonName, prerequisite);
    if (!pair.some) {
-      ctx.dialogs.info("That lesson is no longer in the card.");
+      ctx.dialogs.info("That item is no longer in the module.");
       return;
    }
    const { card, lesson } = pair.value;
    if (prerequisite === lessonName) {
-      ctx.dialogs.info("A lesson cannot depend on itself.");
+      ctx.dialogs.info("An item cannot depend on itself.");
       return;
    }
    const isLesson = card.lessons.some((other) => other.meta.name === prerequisite);
    if (!isLesson) {
-      ctx.dialogs.info("That lesson is no longer in the card.");
+      ctx.dialogs.info("That item is no longer in the module.");
       return;
    }
    const current = dependenciesOf(lesson);
@@ -38,7 +38,7 @@ export async function linkLessons(ctx: FeatureContext, uri: vscode.Uri, cardKey:
    if (cycle.some) {
       const names = cycle.value.map((name) => path.basename(name));
       const trail = names.join(" > ");
-      ctx.dialogs.info(`Not linked, because that would make the lessons depend on each other in a circle: ${trail}.`);
+      ctx.dialogs.info(`Not linked, because that would make the items depend on each other in a circle: ${trail}.`);
       return;
    }
    await writeDependencies(ctx, card, lesson, chosen);

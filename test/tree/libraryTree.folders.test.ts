@@ -1,14 +1,14 @@
 import { strict as assert } from "node:assert";
 import { afterEach, describe, test } from "node:test";
 import * as vscode from "vscode";
-import { TREE_MIME, type Card, type CardMeta, type DragRef, type LessonFolder, type Node } from "../../src/contracts";
+import { TREE_MIME, URI_LIST_MIME, type Card, type CardMeta, type DragRef, type LessonFolder, type Node } from "../../src/contracts";
 import { buildPredicate } from "../../src/features/filter/predicate";
 import { allFolders, buildCardContents } from "../../src/library/cardContents";
 import { FULL_PREVIEW } from "../../src/library/preview";
 import { HoverCards } from "../../src/tree/hoverCards";
 import { LibraryTree } from "../../src/tree/libraryTree";
 import { nodeId } from "../../src/tree/nodeId";
-import { fileText, resetFiles, seedFile } from "../stubs/vscode";
+import { fileText, resetFiles, seedFile, seedFolder } from "../stubs/vscode";
 
 const ROOT = "C:/library";
 const JSON_PATH = `${ROOT}/library.json`;
@@ -77,6 +77,20 @@ function transferOf(refs: DragRef[]): vscode.DataTransfer {
    return transfer as unknown as vscode.DataTransfer;
 }
 
+function explorerTransfer(paths: string[]): vscode.DataTransfer {
+   const lines = paths.map((fsPath) => vscode.Uri.file(fsPath).toString());
+   const text = lines.join("\r\n");
+   const item = { asString: async () => text };
+   const transfer = { get: (mime: string) => (mime === URI_LIST_MIME ? item : undefined) };
+   return transfer as unknown as vscode.DataTransfer;
+}
+
+function writtenLibrary(): Record<string, CardMeta> {
+   const text = fileText(JSON_PATH);
+   assert.ok(text !== undefined);
+   return JSON.parse(text) as Record<string, CardMeta>;
+}
+
 function lessonRef(name: string): DragRef {
    return { kind: "lesson", json: JSON_PATH, cardKey: CARD, name };
 }
@@ -138,7 +152,7 @@ describe("LibraryTree.getTreeItem for folders", () => {
       const item = tree.getTreeItem(folderNode(card, "Lessons"));
       assert.equal(item.label, "Lessons");
       assert.equal(item.contextValue, "folderVirtual");
-      assert.equal(item.description, "2 lessons · virtual · the basics");
+      assert.equal(item.description, "2 items · virtual · the basics");
       assert.equal(item.command, undefined);
       assert.equal(item.collapsibleState, vscode.TreeItemCollapsibleState.Expanded);
    });
@@ -150,7 +164,7 @@ describe("LibraryTree.getTreeItem for folders", () => {
       const command = item.command as { command: string; arguments: unknown[] };
       assert.equal(item.iconPath, vscode.ThemeIcon.Folder);
       assert.equal(item.contextValue, "folderPhysical");
-      assert.equal(item.description, "1 lesson · on disk");
+      assert.equal(item.description, "1 item · on disk");
       assert.equal(command.command, "revealInExplorer");
       assert.deepEqual(command.arguments, [folder.uri]);
    });
@@ -158,7 +172,7 @@ describe("LibraryTree.getTreeItem for folders", () => {
    test("a folder whose directory is gone says missing", async () => {
       const { tree, card } = await load();
       const item = tree.getTreeItem(folderNode(card, "Gone"));
-      assert.equal(item.description, "0 lessons · missing");
+      assert.equal(item.description, "0 items · missing");
       assert.equal(item.tooltip, "The library lists this folder, but the directory does not exist");
    });
 
@@ -214,6 +228,59 @@ describe("LibraryTree.handleDrop with folders", () => {
       const listed = writtenLessons().find((lesson) => lesson.name === "shared/samples/one.cs");
       assert.ok(listed);
       assert.equal("folder" in listed, false);
+   });
+});
+
+describe("LibraryTree.handleDrop with folders from the Explorer", () => {
+   test("dropping a folder on a module adds it as a folder on disk", async () => {
+      const { tree, card } = await load();
+      seedFolder(`${ROOT}/extra`);
+      await tree.handleDrop({ kind: "card", card }, explorerTransfer([`${ROOT}/extra`]));
+      const folders = writtenLibrary()[CARD].folders ?? [];
+      assert.deepEqual(folders.at(-1), { name: "extra", path: "extra" });
+   });
+
+   test("dropping a folder on a virtual folder nests it there", async () => {
+      const { tree, card } = await load();
+      seedFolder(`${ROOT}/extra`);
+      await tree.handleDrop(folderNode(card, "Lessons"), explorerTransfer([`${ROOT}/extra`]));
+      const folders = writtenLibrary()[CARD].folders ?? [];
+      assert.deepEqual(folders.at(-1), { name: "Lessons/extra", path: "extra" });
+   });
+
+   test("dropping a folder the module already shows changes nothing", async () => {
+      const { tree, card } = await load();
+      seedFolder(`${ROOT}/shared/samples`);
+      const before = fileText(JSON_PATH);
+      await tree.handleDrop({ kind: "card", card }, explorerTransfer([`${ROOT}/shared/samples`]));
+      assert.equal(fileText(JSON_PATH), before);
+   });
+
+   test("dropping an item's file on a day dates that item", async () => {
+      const { tree } = await load();
+      const day = { key: "2026-11-30", lessons: [] };
+      await tree.handleDrop({ kind: "day", day }, explorerTransfer([`${ROOT}/a.cs`]));
+      const lessons = writtenLibrary()[CARD].lessons ?? [];
+      const dated = lessons.find((lesson) => lesson.name === "a.cs");
+      assert.equal(dated?.date, "2026-11-30");
+   });
+
+   test("dropping a file on empty space adds it as a module", async () => {
+      const { tree } = await load();
+      tree.libraries = [vscode.Uri.file(JSON_PATH)];
+      seedFile(`${ROOT}/notes.md`, "notes");
+      await tree.handleDrop(undefined, explorerTransfer([`${ROOT}/notes.md`]));
+      assert.deepEqual(writtenLibrary()["notes.md"], { order: 2 });
+   });
+
+   test("dropping a folder on empty space adds it as a module", async () => {
+      const { tree } = await load();
+      tree.libraries = [vscode.Uri.file(JSON_PATH)];
+      seedFolder(`${ROOT}/extra`);
+      await tree.handleDrop(undefined, explorerTransfer([`${ROOT}/extra`]));
+      const library = writtenLibrary();
+      assert.deepEqual(library.extra, { order: 2 });
+      assert.equal(library[CARD].order, 1);
    });
 });
 

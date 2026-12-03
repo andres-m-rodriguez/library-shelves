@@ -6,6 +6,8 @@ import type { FeatureContext } from "../../extension";
 import { FORMAT } from "../../library/jsonDocument";
 import { compact, map, none, option, some, type Option } from "../../option";
 import { parsers } from "../../parsers";
+import { plural } from "../../services";
+import { missingCount, problemSummary } from "./problemSummary";
 
 const SOURCE = "library";
 const UNDECLARED_CODE = "undeclared-category";
@@ -270,12 +272,16 @@ async function checkAll(ctx: FeatureContext, diagnostics: CategoryDiagnostics): 
       ctx.dialogs.info(`No ${LIBRARY_FILE} found in the workspace.`);
       return;
    }
-   if (!undeclared) {
-      ctx.dialogs.info(`Every category is declared in ${CATEGORIES_KEY} (${files} ${LIBRARY_FILE} checked).`);
+   await ctx.tree.load();
+   const missing = missingCount(ctx.tree.cards);
+   const summary = problemSummary({ undeclared, missing });
+   if (!summary.some) {
+      ctx.dialogs.info(`No problems found in ${plural(files, "library file")}. Every category is declared in ${CATEGORIES_KEY} and every listed file exists.`);
       return;
    }
-   const noun = undeclared === 1 ? "category is" : "categories are";
-   const choice = await ctx.dialogs.warn(`${undeclared} ${noun} not declared in ${CATEGORIES_KEY}.`, "Show Problems");
+   const note = missing ? " Missing ones are marked in the Library view." : "";
+   const actions = undeclared ? ["Show Problems"] : [];
+   const choice = await ctx.dialogs.warn(`${summary.value}${note}`, ...actions);
    if (choice.some) {
       await vscode.commands.executeCommand("workbench.actions.view.problems");
    }

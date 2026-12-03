@@ -59,6 +59,8 @@ function toShelfCard(card: Card): ShelfCard {
    return {
       key: card.key,
       label: card.meta.title || card.name,
+      title: card.meta.title ?? "",
+      icon: card.meta.icon ?? "",
       fileName: card.name,
       description: card.meta.description ?? "",
       color: cssColor(card.meta.color),
@@ -75,6 +77,7 @@ function toShelfLesson(lesson: Lesson): ShelfLesson {
    return {
       name: lesson.meta.name,
       label: lesson.meta.title || fileName,
+      title: lesson.meta.title ?? "",
       fileName,
       detail: lesson.meta.description ?? "",
       tags: (lesson.meta.tags ?? []).filter((tag) => typeof tag === "string"),

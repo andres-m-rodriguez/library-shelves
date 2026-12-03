@@ -146,9 +146,9 @@ export class HoverCards {
       const kind = folder.physical
          ? `Folder on disk${folder.uri ? `: ${escape(folder.uri.fsPath)}` : ""}${folder.exists ? "" : " (missing)"}`
          : "Virtual folder, kept only in the library file";
-      const facts = [`$(book) ${escape(folder.card.name)}`, `$(list-unordered) ${plural(lessonCount(folder), "lesson")}`];
+      const facts = [`$(book) ${escape(folder.card.name)}`, `$(list-unordered) ${plural(lessonCount(folder), "item")}`];
       md.appendMarkdown(`\n\n${facts.join(" &nbsp; ")}  \n${kind}`);
-      const hint = folder.physical ? "Its files are lessons. Move files on disk to change what is in it." : "Drop a lesson here to move it into this folder.";
+      const hint = folder.physical ? "Its files are items. Move files on disk to change what is in it." : "Drop an item here to move it into this folder.";
       md.appendMarkdown(`\n\n---\n\n${hint}`);
       return md;
    }
@@ -159,7 +159,7 @@ export class HoverCards {
       if (dayLabel(day.key) !== longDate(day.key)) {
          md.appendMarkdown(` &nbsp; ${longDate(day.key)}`);
       }
-      md.appendMarkdown(`\n\n${plural(day.lessons.length, "lesson")}`);
+      md.appendMarkdown(`\n\n${plural(day.lessons.length, "item")}`);
       const names = day.lessons.map((lesson) => `${escape(lesson.card.name)} / ${escape(path.basename(lesson.meta.name))}`);
       if (names.length) {
          md.appendMarkdown(`  \n${names.slice(0, 6).join("  \n")}`);
@@ -167,7 +167,7 @@ export class HoverCards {
             md.appendMarkdown(`  \nand ${names.length - 6} more`);
          }
       }
-      md.appendMarkdown("\n\n---\n\nDrop a lesson here to set its date.");
+      md.appendMarkdown("\n\n---\n\nDrop an item here to set its date.");
       return md;
    }
 
@@ -278,7 +278,7 @@ function cardSummary(card: Card): string {
    if (meta.category) {
       facts.push(`$(folder) ${escape(meta.category)}`);
    }
-   facts.push(`$(list-unordered) ${plural(card.lessons.length, "lesson")}`);
+   facts.push(`$(list-unordered) ${plural(card.lessons.length, "item")}`);
    if (meta.date) {
       facts.push(`$(calendar) ${longDate(meta.date)}`);
    } else {
@@ -306,7 +306,7 @@ function categorySummary(category: Category): string {
       parts.push(escape(meta.description));
    }
    const lessonCount = categoryLessonCount(category);
-   const facts: string[] = [`$(book) ${plural(category.cards.length, "card")}`, `$(list-unordered) ${plural(lessonCount, "lesson")}`];
+   const facts: string[] = [`$(book) ${plural(category.cards.length, "module")}`, `$(list-unordered) ${plural(lessonCount, "item")}`];
    if (meta.date) {
       facts.push(`$(calendar) ${longDate(meta.date)}`);
    }

@@ -1,8 +1,8 @@
 {
   "name": "library-shelves",
   "displayName": "Library Shelves",
-  "description": "Notes as cards on shelves, with the code files that go with them, from a library.shelf.",
-  "version": "0.2.0",
+  "description": "Notes as modules on shelves, with the code files that go with them, from a library.shelf.",
+  "version": "0.1.1",
   "publisher": "overlord",
   "license": "MIT",
   "repository": {
@@ -34,7 +34,7 @@
     "viewsWelcome": [
       {
         "view": "libraryShelves",
-        "contents": "No library found.\n[Create library.shelf](command:library.newLibrary)\nA library.shelf lists your notes as cards, grouped into categories, each with its lessons. Opening it shows the shelves.",
+        "contents": "No library found.\n[Create library.shelf](command:library.newLibrary)\nA library.shelf lists your notes as modules, grouped into categories, each with its items. Opening it shows the shelves.",
         "when": "!library.filterActive"
       },
       {
@@ -57,40 +57,22 @@
     ],
     "commands": [
       {
-        "command": "library.newLibrary",
-        "title": "New Library",
+        "command": "library.newCardFile",
+        "title": "New Module...",
         "category": "Library",
-        "icon": "$(library)"
+        "icon": "$(new-file)"
       },
       {
-        "command": "library.setBackground",
-        "title": "Set Background...",
+        "command": "library.newCardFolder",
+        "title": "New Module from Folder...",
         "category": "Library",
-        "icon": "$(file-media)"
+        "icon": "$(new-folder)"
       },
       {
-        "command": "library.refresh",
-        "title": "Refresh",
+        "command": "library.addCard",
+        "title": "Add Existing Files as Modules...",
         "category": "Library",
-        "icon": "$(refresh)"
-      },
-      {
-        "command": "library.sortBy",
-        "title": "Sort By...",
-        "category": "Library",
-        "icon": "$(list-ordered)"
-      },
-      {
-        "command": "library.setIcon",
-        "title": "Set Icon...",
-        "category": "Library",
-        "icon": "$(symbol-color)"
-      },
-      {
-        "command": "library.filter",
-        "title": "Filter...",
-        "category": "Library",
-        "icon": "$(filter)"
+        "icon": "$(add)"
       },
       {
         "command": "library.newCategory",
@@ -99,76 +81,130 @@
         "icon": "$(new-folder)"
       },
       {
+        "command": "library.newLessonFile",
+        "title": "New Item...",
+        "category": "Library",
+        "icon": "$(add)"
+      },
+      {
+        "command": "library.newLibrary",
+        "title": "New Library File...",
+        "category": "Library",
+        "icon": "$(library)"
+      },
+      {
+        "command": "library.showLessonGraph",
+        "title": "Show Item Graph",
+        "category": "Library",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "library.filter",
+        "title": "Filter...",
+        "category": "Library",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "library.clearFilter",
+        "title": "Clear Filter",
+        "category": "Library",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "library.sortBy",
+        "title": "Sort By...",
+        "category": "Library",
+        "icon": "$(list-ordered)"
+      },
+      {
+        "command": "library.checkCategories",
+        "title": "Check Library for Problems",
+        "category": "Library",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "library.openLibraryFile",
+        "title": "Open Library File",
+        "category": "Library",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "library.collapseAll",
+        "title": "Collapse All",
+        "category": "Library",
+        "icon": "$(collapse-all)"
+      },
+      {
+        "command": "library.refresh",
+        "title": "Refresh",
+        "category": "Library",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "library.setBackground",
+        "title": "Set Background...",
+        "category": "Library",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "library.runLesson",
+        "title": "Run Item",
+        "category": "Library",
+        "icon": "$(play)"
+      },
+      {
+        "command": "library.newCard",
+        "title": "New Module (Choose Kind)...",
+        "category": "Library",
+        "icon": "$(add)"
+      },
+      {
+        "command": "library.newFolder",
+        "title": "New Folder...",
+        "category": "Library",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "library.addLesson",
+        "title": "Add Existing Files as Items...",
+        "category": "Library",
+        "icon": "$(add)"
+      },
+      {
+        "command": "library.runSelected",
+        "title": "Run Selected Item",
+        "category": "Library",
+        "icon": "$(play)"
+      },
+      {
+        "command": "library.openItem",
+        "title": "Open",
+        "category": "Library",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "library.openToSide",
+        "title": "Open to the Side",
+        "category": "Library",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "library.rename",
+        "title": "Rename...",
+        "category": "Library",
+        "icon": "$(edit)"
+      },
+      {
         "command": "library.renameCategory",
         "title": "Rename Category...",
         "category": "Library",
         "icon": "$(edit)"
       },
       {
-        "command": "library.newCard",
-        "title": "New Card...",
+        "command": "library.renameFolder",
+        "title": "Rename Folder...",
         "category": "Library",
-        "icon": "$(add)"
-      },
-      {
-        "command": "library.addCard",
-        "title": "Add Card...",
-        "category": "Library",
-        "icon": "$(add)"
-      },
-      {
-        "command": "library.newCardFile",
-        "title": "New Card File...",
-        "category": "Library",
-        "icon": "$(new-file)"
-      },
-      {
-        "command": "library.newCardFolder",
-        "title": "New Card Folder...",
-        "category": "Library",
-        "icon": "$(new-folder)"
-      },
-      {
-        "command": "library.moveToCategory",
-        "title": "Move to Category...",
-        "category": "Library",
-        "icon": "$(folder-opened)"
-      },
-      {
-        "command": "library.setDependencies",
-        "title": "Set Dependencies...",
-        "category": "Library",
-        "icon": "$(type-hierarchy)"
-      },
-      {
-        "command": "library.setColor",
-        "title": "Set Color...",
-        "category": "Library",
-        "icon": "$(paintcan)"
-      },
-      {
-        "command": "library.configurePreview",
-        "title": "Configure Preview...",
-        "category": "Library",
-        "icon": "$(eye)"
-      },
-      {
-        "command": "library.configureRow",
-        "title": "Configure Row...",
-        "category": "Library",
-        "icon": "$(symbol-string)"
-      },
-      {
-        "command": "library.addLesson",
-        "title": "Add Lessons...",
-        "category": "Library",
-        "icon": "$(add)"
-      },
-      {
-        "command": "library.newLessonFile",
-        "title": "New Lesson File...",
-        "category": "Library",
-        "icon": "$(new-file)"
+        "icon": "$(edit)"
       },
       {
         "command": "library.editDetails",
@@ -177,14 +213,80 @@
         "icon": "$(edit)"
       },
       {
+        "command": "library.moveToCategory",
+        "title": "Move to Category...",
+        "category": "Library",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "library.moveLessonToFolder",
+        "title": "Move to Folder...",
+        "category": "Library",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "library.setDependencies",
+        "title": "Dependencies...",
+        "category": "Library",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "library.setIcon",
+        "title": "Icon...",
+        "category": "Library",
+        "icon": "$(symbol-color)"
+      },
+      {
+        "command": "library.setColor",
+        "title": "Color...",
+        "category": "Library",
+        "icon": "$(paintcan)"
+      },
+      {
+        "command": "library.configureRow",
+        "title": "Row Layout...",
+        "category": "Library",
+        "icon": "$(symbol-string)"
+      },
+      {
+        "command": "library.configurePreview",
+        "title": "Hover Preview...",
+        "category": "Library",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "library.resetAppearance",
+        "title": "Reset Appearance",
+        "category": "Library",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "library.revealInExplorer",
+        "title": "Reveal in Explorer View",
+        "category": "Library",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "library.copyPath",
+        "title": "Copy Path",
+        "category": "Library",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "library.clearLessons",
+        "title": "Remove All Items",
+        "category": "Library",
+        "icon": "$(clear-all)"
+      },
+      {
         "command": "library.removeLesson",
-        "title": "Remove Lesson from Library",
+        "title": "Remove from Library",
         "category": "Library",
         "icon": "$(trash)"
       },
       {
         "command": "library.removeCard",
-        "title": "Remove Card from Library",
+        "title": "Remove from Library",
         "category": "Library",
         "icon": "$(trash)"
       },
@@ -195,68 +297,62 @@
         "icon": "$(trash)"
       },
       {
-        "command": "library.clearLessons",
-        "title": "Clear Lessons",
+        "command": "library.removeFolder",
+        "title": "Remove from Module",
         "category": "Library",
-        "icon": "$(clear-all)"
+        "icon": "$(trash)"
       },
       {
         "command": "library.remove",
-        "title": "Remove Selection from Library",
+        "title": "Remove from Library",
         "category": "Library",
         "icon": "$(trash)"
       },
       {
-        "command": "library.checkCategories",
-        "title": "Check Categories",
-        "category": "Library",
-        "icon": "$(checklist)"
+        "command": "library.menu.newCardFile",
+        "title": "Module...",
+        "category": "Library"
       },
       {
-        "command": "library.runLesson",
-        "title": "Run Lesson",
-        "category": "Library",
-        "icon": "$(play)"
+        "command": "library.menu.newCardFolder",
+        "title": "Module from Folder...",
+        "category": "Library"
       },
       {
-        "command": "library.newFolder",
-        "title": "New Folder in Card...",
-        "category": "Library",
-        "icon": "$(new-folder)"
+        "command": "library.menu.newLessonFile",
+        "title": "Item...",
+        "category": "Library"
       },
       {
-        "command": "library.renameFolder",
-        "title": "Rename Folder...",
-        "category": "Library",
-        "icon": "$(edit)"
+        "command": "library.menu.newFolder",
+        "title": "Folder...",
+        "category": "Library"
       },
       {
-        "command": "library.removeFolder",
-        "title": "Remove Folder from Card",
-        "category": "Library",
-        "icon": "$(trash)"
+        "command": "library.menu.newCategory",
+        "title": "Category...",
+        "category": "Library"
       },
       {
-        "command": "library.moveLessonToFolder",
-        "title": "Move to Folder...",
-        "category": "Library",
-        "icon": "$(folder-opened)"
-      },
-      {
-        "command": "library.showLessonGraph",
-        "title": "Show Lesson Graph",
-        "category": "Library",
-        "icon": "$(type-hierarchy)"
+        "command": "library.menu.newLibrary",
+        "title": "Library File...",
+        "category": "Library"
       },
       {
         "command": "library.hoverAction",
         "title": "Hover Action",
         "category": "Library"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "library.new",
+        "label": "New",
+        "icon": "$(add)"
       },
       {
-        "command": "library.clearFilter",
-        "title": "Clear Filter",
-        "category": "Library"
+        "id": "library.appearance",
+        "label": "Appearance"
       }
     ],
     "keybindings": [
@@ -277,7 +373,7 @@
         "when": "focusedView == libraryShelves"
       },
       {
-        "command": "library.renameCategory",
+        "command": "library.rename",
         "key": "f2",
         "when": "focusedView == libraryShelves"
       },
@@ -291,6 +387,52 @@
         "command": "library.remove",
         "key": "delete",
         "mac": "cmd+backspace",
+        "when": "focusedView == libraryShelves"
+      },
+      {
+        "command": "library.removeCard",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == libraryShelves && viewItem == card"
+      },
+      {
+        "command": "library.removeLesson",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == libraryShelves && viewItem == lesson"
+      },
+      {
+        "command": "library.removeCategory",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == libraryShelves && viewItem == category"
+      },
+      {
+        "command": "library.removeFolder",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == libraryShelves && viewItem =~ /^folder/"
+      },
+      {
+        "command": "library.openToSide",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "focusedView == libraryShelves"
+      },
+      {
+        "command": "library.runSelected",
+        "key": "ctrl+f5",
+        "when": "focusedView == libraryShelves"
+      },
+      {
+        "command": "library.copyPath",
+        "key": "shift+alt+c",
+        "when": "focusedView == libraryShelves"
+      },
+      {
+        "command": "library.filter",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f",
         "when": "focusedView == libraryShelves"
       },
       {
@@ -331,230 +473,243 @@
     "menus": {
       "view/title": [
         {
-          "command": "library.filter",
+          "submenu": "library.new",
           "when": "view == libraryShelves",
-          "group": "navigation@0"
+          "group": "navigation@1"
         },
         {
-          "command": "library.sortBy",
+          "command": "library.filter",
           "when": "view == libraryShelves",
           "group": "navigation@2"
         },
         {
-          "command": "library.newCategory",
+          "command": "library.sortBy",
           "when": "view == libraryShelves",
-          "group": "navigation@3"
+          "group": "1_view@1"
         },
         {
-          "command": "library.newCard",
+          "command": "library.filter",
           "when": "view == libraryShelves",
-          "group": "navigation@4"
+          "group": "1_view@2"
         },
         {
-          "command": "library.newCardFile",
-          "when": "view == libraryShelves",
-          "group": "1_new@1"
-        },
-        {
-          "command": "library.newCardFolder",
-          "when": "view == libraryShelves",
-          "group": "1_new@2"
+          "command": "library.clearFilter",
+          "when": "view == libraryShelves && library.filterActive",
+          "group": "1_view@3"
         },
         {
           "command": "library.checkCategories",
           "when": "view == libraryShelves",
-          "group": "3_check@1"
+          "group": "2_library@1"
+        },
+        {
+          "command": "library.openLibraryFile",
+          "when": "view == libraryShelves",
+          "group": "2_library@2"
+        },
+        {
+          "command": "library.collapseAll",
+          "when": "view == libraryShelves",
+          "group": "3_tree@1"
         },
         {
           "command": "library.refresh",
           "when": "view == libraryShelves",
-          "group": "9_refresh@1"
+          "group": "3_tree@2"
         }
       ],
       "view/item/context": [
         {
           "command": "library.runLesson",
-          "when": "view == libraryShelves && (viewItem == lesson || viewItem == card) && resourceExtname == .cs",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson) && resourceExtname == .cs",
           "group": "inline@0"
         },
         {
-          "command": "library.runLesson",
-          "when": "view == libraryShelves && (viewItem == lesson || viewItem == card) && resourceExtname == .cs",
-          "group": "0_run@1"
-        },
-        {
-          "command": "library.addLesson",
-          "when": "view == libraryShelves && viewItem == card",
-          "group": "inline"
-        },
-        {
-          "command": "library.addCard",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "1_add@1"
-        },
-        {
-          "command": "library.newCardFile",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "1_add@2"
-        },
-        {
-          "command": "library.newCardFolder",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "1_add@3"
-        },
-        {
-          "command": "library.addLesson",
-          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson)",
-          "group": "1_add@1"
-        },
-        {
-          "command": "library.addLesson",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "1_add@4"
-        },
-        {
           "command": "library.newLessonFile",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "1_add@5"
-        },
-        {
-          "command": "library.newFolder",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "1_add@6"
-        },
-        {
-          "command": "library.showLessonGraph",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "0_run@2"
-        },
-        {
-          "command": "library.newLessonFile",
-          "when": "view == libraryShelves && (viewItem == card || viewItem =~ /^folder/)",
-          "group": "1_add@2"
-        },
-        {
-          "command": "library.editDetails",
-          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson || viewItem =~ /^folder/)",
-          "group": "2_edit@1"
-        },
-        {
-          "command": "library.renameCategory",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "2_edit@1"
-        },
-        {
-          "command": "library.moveToCategory",
-          "when": "view == libraryShelves && viewItem == card",
-          "group": "2_edit@2"
-        },
-        {
-          "command": "library.setIcon",
-          "when": "view == libraryShelves && (viewItem == card || viewItem == category || viewItem =~ /^folder/)",
-          "group": "2_edit@3"
-        },
-        {
-          "command": "library.setDependencies",
-          "when": "view == libraryShelves && viewItem == card",
-          "group": "2_edit@7"
-        },
-        {
-          "command": "library.setColor",
-          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson || viewItem =~ /^folder/)",
-          "group": "2_edit@4"
-        },
-        {
-          "command": "library.configurePreview",
-          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson)",
-          "group": "2_edit@5"
-        },
-        {
-          "command": "library.configureRow",
-          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson)",
-          "group": "2_edit@6"
-        },
-        {
-          "command": "library.clearLessons",
-          "when": "view == libraryShelves && viewItem == card",
-          "group": "3_remove@1"
-        },
-        {
-          "command": "library.removeLesson",
-          "when": "view == libraryShelves && viewItem == lesson",
-          "group": "3_remove@1"
-        },
-        {
-          "command": "library.removeCard",
-          "when": "view == libraryShelves && viewItem == card",
-          "group": "3_remove@2"
-        },
-        {
-          "command": "library.removeCategory",
-          "when": "view == libraryShelves && viewItem == category",
-          "group": "3_remove@1"
-        },
-        {
-          "command": "library.showLessonGraph",
           "when": "view == libraryShelves && viewItem == card",
           "group": "inline@1"
         },
         {
           "command": "library.showLessonGraph",
           "when": "view == libraryShelves && viewItem == card",
-          "group": "0_run@2"
+          "group": "inline@2"
         },
         {
-          "command": "library.newFolder",
-          "when": "view == libraryShelves && (viewItem == card || viewItem =~ /^folder/)",
-          "group": "1_add@3"
+          "command": "library.openItem",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson)",
+          "group": "1_open@1"
         },
         {
-          "command": "library.renameFolder",
-          "when": "view == libraryShelves && viewItem =~ /^folder/",
-          "group": "2_edit@1"
+          "command": "library.openToSide",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson)",
+          "group": "1_open@2"
+        },
+        {
+          "command": "library.runLesson",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson) && resourceExtname == .cs",
+          "group": "1_open@3"
+        },
+        {
+          "submenu": "library.new",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem =~ /^folder/)",
+          "group": "2_create@1"
+        },
+        {
+          "command": "library.showLessonGraph",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == category)",
+          "group": "2_create@2"
+        },
+        {
+          "command": "library.rename",
+          "when": "view == libraryShelves && (viewItem == category || viewItem =~ /^folder/)",
+          "group": "3_edit@1"
+        },
+        {
+          "command": "library.editDetails",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson || viewItem =~ /^folder/)",
+          "group": "3_edit@2"
+        },
+        {
+          "command": "library.moveToCategory",
+          "when": "view == libraryShelves && viewItem == card",
+          "group": "3_edit@3"
         },
         {
           "command": "library.moveLessonToFolder",
           "when": "view == libraryShelves && viewItem == lesson",
-          "group": "2_edit@2"
+          "group": "3_edit@3"
         },
         {
           "command": "library.setDependencies",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson)",
+          "group": "3_edit@4"
+        },
+        {
+          "submenu": "library.appearance",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson || viewItem =~ /^folder/)",
+          "group": "3_edit@5"
+        },
+        {
+          "command": "library.revealInExplorer",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson || viewItem == folderPhysical)",
+          "group": "4_file@1"
+        },
+        {
+          "command": "library.copyPath",
+          "when": "view == libraryShelves && (viewItem == card || viewItem == lesson)",
+          "group": "4_file@2"
+        },
+        {
+          "command": "library.clearLessons",
+          "when": "view == libraryShelves && viewItem == card",
+          "group": "5_remove@1"
+        },
+        {
+          "command": "library.removeCard",
+          "when": "view == libraryShelves && viewItem == card",
+          "group": "5_remove@2"
+        },
+        {
+          "command": "library.removeLesson",
           "when": "view == libraryShelves && viewItem == lesson",
-          "group": "2_edit@3"
+          "group": "5_remove@1"
+        },
+        {
+          "command": "library.removeCategory",
+          "when": "view == libraryShelves && viewItem == category",
+          "group": "5_remove@1"
         },
         {
           "command": "library.removeFolder",
           "when": "view == libraryShelves && viewItem =~ /^folder/",
-          "group": "3_remove@1"
+          "group": "5_remove@1"
+        }
+      ],
+      "library.new": [
+        {
+          "command": "library.menu.newCardFile",
+          "when": "view == libraryShelves && (!viewItem || viewItem == category)",
+          "group": "1_module@1"
+        },
+        {
+          "command": "library.menu.newCardFolder",
+          "when": "view == libraryShelves && (!viewItem || viewItem == category)",
+          "group": "1_module@2"
+        },
+        {
+          "command": "library.addCard",
+          "when": "view == libraryShelves && (!viewItem || viewItem == category)",
+          "group": "1_module@3"
+        },
+        {
+          "command": "library.menu.newCategory",
+          "when": "view == libraryShelves && !viewItem",
+          "group": "2_category@1"
+        },
+        {
+          "command": "library.menu.newLibrary",
+          "when": "view == libraryShelves && !viewItem",
+          "group": "3_library@1"
+        },
+        {
+          "command": "library.menu.newLessonFile",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem =~ /^folder/)",
+          "group": "2_item@1"
+        },
+        {
+          "command": "library.addLesson",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == folderVirtual)",
+          "group": "2_item@2"
+        },
+        {
+          "command": "library.menu.newFolder",
+          "when": "view == libraryShelves && viewItem == category",
+          "group": "2_item@3"
+        },
+        {
+          "command": "library.menu.newFolder",
+          "when": "view == libraryShelves && (viewItem == card || viewItem =~ /^folder/)",
+          "group": "3_folder@1"
+        }
+      ],
+      "library.appearance": [
+        {
+          "command": "library.setIcon",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem =~ /^folder/)",
+          "group": "1_look@1"
+        },
+        {
+          "command": "library.setColor",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson || viewItem =~ /^folder/)",
+          "group": "1_look@2"
+        },
+        {
+          "command": "library.configureRow",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson)",
+          "group": "2_layout@1"
+        },
+        {
+          "command": "library.configurePreview",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson)",
+          "group": "2_layout@2"
+        },
+        {
+          "command": "library.resetAppearance",
+          "when": "view == libraryShelves && (viewItem == category || viewItem == card || viewItem == lesson || viewItem =~ /^folder/)",
+          "group": "3_reset@1"
         }
       ],
       "commandPalette": [
         {
-          "command": "library.setIcon",
+          "command": "library.runSelected",
           "when": "false"
         },
         {
-          "command": "library.renameCategory",
+          "command": "library.newCard",
           "when": "false"
         },
         {
-          "command": "library.moveToCategory",
-          "when": "false"
-        },
-        {
-          "command": "library.setColor",
-          "when": "false"
-        },
-        {
-          "command": "library.setDependencies",
-          "when": "false"
-        },
-        {
-          "command": "library.configurePreview",
-          "when": "false"
-        },
-        {
-          "command": "library.configureRow",
+          "command": "library.newFolder",
           "when": "false"
         },
         {
@@ -562,11 +717,71 @@
           "when": "false"
         },
         {
-          "command": "library.newLessonFile",
+          "command": "library.openItem",
+          "when": "false"
+        },
+        {
+          "command": "library.openToSide",
+          "when": "false"
+        },
+        {
+          "command": "library.rename",
+          "when": "false"
+        },
+        {
+          "command": "library.renameCategory",
+          "when": "false"
+        },
+        {
+          "command": "library.renameFolder",
           "when": "false"
         },
         {
           "command": "library.editDetails",
+          "when": "false"
+        },
+        {
+          "command": "library.moveToCategory",
+          "when": "false"
+        },
+        {
+          "command": "library.moveLessonToFolder",
+          "when": "false"
+        },
+        {
+          "command": "library.setDependencies",
+          "when": "false"
+        },
+        {
+          "command": "library.setIcon",
+          "when": "false"
+        },
+        {
+          "command": "library.setColor",
+          "when": "false"
+        },
+        {
+          "command": "library.configureRow",
+          "when": "false"
+        },
+        {
+          "command": "library.configurePreview",
+          "when": "false"
+        },
+        {
+          "command": "library.resetAppearance",
+          "when": "false"
+        },
+        {
+          "command": "library.revealInExplorer",
+          "when": "false"
+        },
+        {
+          "command": "library.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "library.clearLessons",
           "when": "false"
         },
         {
@@ -582,7 +797,7 @@
           "when": "false"
         },
         {
-          "command": "library.clearLessons",
+          "command": "library.removeFolder",
           "when": "false"
         },
         {
@@ -590,23 +805,31 @@
           "when": "false"
         },
         {
+          "command": "library.menu.newCardFile",
+          "when": "false"
+        },
+        {
+          "command": "library.menu.newCardFolder",
+          "when": "false"
+        },
+        {
+          "command": "library.menu.newLessonFile",
+          "when": "false"
+        },
+        {
+          "command": "library.menu.newFolder",
+          "when": "false"
+        },
+        {
+          "command": "library.menu.newCategory",
+          "when": "false"
+        },
+        {
+          "command": "library.menu.newLibrary",
+          "when": "false"
+        },
+        {
           "command": "library.hoverAction",
-          "when": "false"
-        },
-        {
-          "command": "library.newFolder",
-          "when": "false"
-        },
-        {
-          "command": "library.renameFolder",
-          "when": "false"
-        },
-        {
-          "command": "library.removeFolder",
-          "when": "false"
-        },
-        {
-          "command": "library.moveLessonToFolder",
           "when": "false"
         },
         {
@@ -634,16 +857,16 @@
             "cover"
           ],
           "enumDescriptions": [
-            "Title, file name, description and lesson count, all visible.",
+            "Title, file name, description and item count, all visible.",
             "Only the title, centered. Hovering moves it to the top and shows the description.",
-            "A book cover in the card's color with a large initial, and the title underneath."
+            "A book cover in the module's color with a large initial, and the title underneath."
           ],
-          "description": "How the cards look on the shelves when a library file is opened."
+          "description": "How the modules look on the shelves when a library file is opened."
         },
         "library.runCommand": {
           "type": "string",
           "default": "dotnet run \"${file}\"",
-          "description": "Shell command used by Library: Run Lesson. ${file} is replaced with the lesson path."
+          "description": "Shell command used by Library: Run Item. ${file} is replaced with the item path."
         }
       }
     }
@@ -657,6 +880,7 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "@types/vscode": "^1.90.0",
+    "@vscode/codicons": "^0.0.46-24",
     "@vscode/vsce": "^4.0.0",
     "esbuild": "^0.28.2",
     "ts-api": "npm:typescript@5.9",

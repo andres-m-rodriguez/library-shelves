@@ -55,9 +55,37 @@ export interface ShelfBackground {
    fit: BackgroundFit;
 }
 
+export const SHELF_COLORS = ["red", "orange", "yellow", "green", "blue", "purple", "gray"] as const;
+export type ShelfColor = (typeof SHELF_COLORS)[number];
+
+export const SHELF_ICONS = ["file", "book", "code", "terminal", "beaker", "lightbulb", "star", "folder"] as const;
+export type ShelfIcon = (typeof SHELF_ICONS)[number];
+
+export const DETAIL_TITLE_MAX = 120;
+export const DETAIL_DESCRIPTION_MAX = 600;
+
+export const NEW_CARD_KINDS = ["file", "folder"] as const;
+export type NewCardKind = (typeof NEW_CARD_KINDS)[number];
+export const NEW_CARD_NAME_MAX = 120;
+
+export interface CardPatch {
+   title?: string;
+   description?: string;
+   category?: string;
+   color?: ShelfColor | "";
+   icon?: ShelfIcon | "";
+}
+
+export interface LessonPatch {
+   title?: string;
+   description?: string;
+   color?: ShelfColor | "";
+}
+
 export interface ShelfLesson {
    name: string;
    label: string;
+   title: string;
    fileName: string;
    detail: string;
    tags: string[];
@@ -71,6 +99,8 @@ export interface ShelfLesson {
 export interface ShelfCard {
    key: string;
    label: string;
+   title: string;
+   icon: string;
    fileName: string;
    description: string;
    color: string;
@@ -132,4 +162,13 @@ export type ShelfMessage =
    | { type: "lessonUnlink"; card: string; prerequisite: string; lesson: string }
    | { type: "graphDirection"; value: GraphDirection }
    | { type: "graphEdges"; value: GraphEdges }
+   | { type: "cardDetails"; card: string; patch: CardPatch }
+   | { type: "lessonDetails"; card: string; lesson: string; patch: LessonPatch }
+   | { type: "createCard"; category: string; name: string; kind: NewCardKind }
+   | { type: "addExisting"; category: string }
+   | { type: "moveCard"; card: string; category: string; before: string }
    | { type: "action"; action: ShelfAction; ref: ShelfRef };
+
+export type ShelfReply =
+   | { type: "created"; category: string; key: string }
+   | { type: "createFailed"; category: string; reason: string };

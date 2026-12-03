@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { LIBRARY_GLOB, type Node, type ViewMode } from "./contracts";
 import { register as registerCards } from "./features/cards";
 import { register as registerCategories } from "./features/categories";
+import { register as registerFiles } from "./features/files";
 import { register as registerFilter } from "./features/filter";
 import { register as registerFolders } from "./features/folders";
 import { register as registerGraph } from "./features/graph";
@@ -120,6 +121,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
    registerCards(ctx);
    registerCategories(ctx);
    registerRows(ctx);
+   registerFiles(ctx);
    registerHover(ctx);
    registerShelf(ctx);
 

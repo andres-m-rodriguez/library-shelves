@@ -16,7 +16,7 @@ export function isDeclaredDirectory(folder: LessonFolder): boolean {
 export async function renameFolder(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const folder = folderOf(ctx, node);
    if (!folder.some) {
-      ctx.dialogs.info("Right-click a folder inside a card in the Library view to rename it.");
+      ctx.dialogs.info("Right-click a folder inside a module in the Library view to rename it.");
       return;
    }
    const { card, path: oldPath, name, physical } = folder.value;

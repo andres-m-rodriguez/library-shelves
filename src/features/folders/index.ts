@@ -8,6 +8,7 @@ import { removeFolder } from "./removeFolder";
 import { renameFolder } from "./renameFolder";
 
 export { removeFolder } from "./removeFolder";
+export { renameFolder } from "./renameFolder";
 
 export function register(ctx: FeatureContext): void {
    ctx.context.subscriptions.push(

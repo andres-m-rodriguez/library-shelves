@@ -58,7 +58,7 @@ export function renderMessageHtml(title: string, nonce: string, message: string)
 
 function emptyBody(title: string): string {
    const name = escapeHtml(title);
-   return `<p class="empty">${name} has no lessons yet. Add lessons to the card, then use Set Dependencies on a lesson to connect them.</p>`;
+   return `<p class="empty">${name} has no items yet. Add items to the module, then use Dependencies on an item to connect them.</p>`;
 }
 
 function laneHeight(lane: GraphLane): number {
@@ -123,12 +123,12 @@ function graphBody(view: GraphView): string {
       return nodeMarkup(node, box, colorClass);
    });
    const colorRules = [...colorClasses.entries()].map(([variable, name]) => `.${name} rect { stroke: var(${variable}); stroke-width: 2; }`);
-   const hint = layout.edges.length ? "" : `<p class="hint">No dependencies yet. Right-click a lesson in the Library view and choose Set Dependencies.</p>`;
+   const hint = layout.edges.length ? "" : `<p class="hint">No dependencies yet. Right-click an item in the Library view and choose Dependencies.</p>`;
 
    return [
       `<style nonce="${view.nonce}">${colorRules.join("\n")}</style>`,
       hint,
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Lesson dependency graph">`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Item dependency graph">`,
       `<defs>`,
       `<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker>`,
       `<marker id="arrow-cyclic" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead cyclic" d="M 0 0 L 10 5 L 0 10 z"/></marker>`,
@@ -137,7 +137,7 @@ function graphBody(view: GraphView): string {
       ...edges,
       ...nodes,
       `</svg>`,
-      `<p class="legend">Arrows point from a lesson to the lessons that depend on it. Solid frame: folder on disk. Dashed frame: virtual folder. Dashed box: a dependency that is not in this card. Dashed arrow: part of a cycle.</p>`,
+      `<p class="legend">Arrows point from an item to the items that depend on it. Solid frame: folder on disk. Dashed frame: virtual folder. Dashed box: a dependency that is not in this module. Dashed arrow: part of a cycle.</p>`,
    ].join("\n");
 }
 
@@ -164,7 +164,7 @@ function nodeMarkup(node: GraphNode, box: Box, colorClass: string | undefined): 
    }
    const id = escapeHtml(node.id);
    const action = node.missing ? "" : ` data-id="${id}" tabindex="0" role="button"`;
-   const tip = node.missing ? `${id} is not a lesson of this card` : id;
+   const tip = node.missing ? `${id} is not an item of this module` : id;
    return [
       `<g class="${classes.join(" ")}"${action}>`,
       `<title>${tip}</title>`,

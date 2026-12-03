@@ -10,7 +10,11 @@ import { removeLessons } from "../lessons";
 import { configurePreview } from "./configurePreview";
 import { configureRow } from "./configureRow";
 import { editDetails } from "./editDetails";
+import { rename } from "./rename";
+import { resetAppearance } from "./resetAppearance";
 import { setColor } from "./setColor";
+
+const SELECT_TO_REMOVE = "Select an item, module, folder or category in the Library view to remove it.";
 
 export function register(ctx: FeatureContext): void {
    ctx.context.subscriptions.push(
@@ -19,6 +23,8 @@ export function register(ctx: FeatureContext): void {
       vscode.commands.registerCommand("library.setIcon", (node?: Node) => setIcon(ctx, option(node))),
       vscode.commands.registerCommand("library.configurePreview", (node?: Node) => configurePreview(ctx, option(node))),
       vscode.commands.registerCommand("library.configureRow", (node?: Node) => configureRow(ctx, option(node))),
+      vscode.commands.registerCommand("library.resetAppearance", (node?: Node) => resetAppearance(ctx, option(node))),
+      vscode.commands.registerCommand("library.rename", (node?: Node) => rename(ctx, option(node))),
       vscode.commands.registerCommand("library.remove", () => removeSelection(ctx)),
    );
 }
@@ -36,13 +42,13 @@ async function setIcon(ctx: FeatureContext, node: Option<Node>): Promise<void> {
       const { folder } = node.value;
       return ctx.dialogs.pickIcon(ctx.tree, folder.name, option(folder.meta.icon), (icon) => writeFolderIcon(folder, raw(icon)));
    }
-   ctx.dialogs.info("Right-click a category, card or folder in the Library view to set its icon.");
+   ctx.dialogs.info("Right-click a category, module or folder in the Library view to set its icon.");
 }
 
 async function removeSelection(ctx: FeatureContext): Promise<void> {
    const first = ctx.selection.first(none);
    if (!first.some) {
-      ctx.dialogs.info("Select a lesson, card or category in the Library view to remove it.");
+      ctx.dialogs.info(SELECT_TO_REMOVE);
       return;
    }
    switch (first.value.kind) {
@@ -55,6 +61,6 @@ async function removeSelection(ctx: FeatureContext): Promise<void> {
       case "folder":
          return removeFolder(ctx, none);
       case "day":
-         ctx.dialogs.info("Select a lesson, card or category in the Library view to remove it.");
+         ctx.dialogs.info(SELECT_TO_REMOVE);
    }
 }

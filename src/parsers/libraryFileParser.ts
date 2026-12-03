@@ -30,7 +30,7 @@ export class LibraryFileParser {
          throw new Error(`${printParseErrorCode(first.error)} at line ${line}`);
       }
       if (!isPlainObject(parsed)) {
-         throw new Error("expected an object whose keys are card files");
+         throw new Error("expected an object whose keys are module files");
       }
       return parsed;
    }
@@ -73,7 +73,7 @@ export class LibraryFileParser {
          if (this.isCardMeta(raw)) {
             value.cards[key] = raw;
          } else {
-            issues.push({ message: `"${key}" is not a card: expected an object with an optional lessons array and an optional folders array` });
+            issues.push({ message: `"${key}" is not a module: expected an object with an optional lessons array and an optional folders array` });
          }
       }
       return { value, issues };

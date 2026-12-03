@@ -8,6 +8,7 @@ import { renameCategory } from "./renameCategory";
 import { registerTypedCategories } from "./typedCategories";
 
 export { removeCategory } from "./removeCategory";
+export { renameCategory } from "./renameCategory";
 
 export function register(ctx: FeatureContext): void {
    ctx.context.subscriptions.push(

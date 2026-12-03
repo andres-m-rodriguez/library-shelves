@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "library.schema.json",
   "title": "Library",
-  "description": "Each key is a file or folder, relative to this library.json. Any file type or folder can be a card. It may belong to a category and lists the lessons that belong to it. The files inside a folder card are lessons without being listed. Comments and trailing commas are allowed.",
+  "description": "Each key is a file or folder, relative to this library.json. Any file type or folder can be a module. It may belong to a category and lists the items that belong to it. The files inside a folder module are items without being listed. Comments and trailing commas are allowed.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -11,21 +11,21 @@
     },
     "$categories": {
       "type": "object",
-      "description": "Optional look of each category, keyed by the exact category name used on cards. Keeps category settings flat instead of nesting cards inside categories.",
+      "description": "Optional look of each category, keyed by the exact category name used on modules. Keeps category settings flat instead of nesting modules inside categories.",
       "additionalProperties": {
         "$ref": "#/definitions/category"
       }
     },
     "$fileTypes": {
       "type": "object",
-      "description": "Optional settings for every file with a given extension, keyed by extension such as .cs or .md. A preview here applies to all lessons and cards of that type unless a category, card or lesson sets its own.",
+      "description": "Optional settings for every file with a given extension, keyed by extension such as .cs or .md. A preview here applies to all items and modules of that type unless a category, module or item sets its own.",
       "additionalProperties": {
         "$ref": "#/definitions/fileType"
       }
     },
     "$graph": {
       "type": "object",
-      "description": "Optional look of the graph page, where cards are drawn with arrows from what they depend on.",
+      "description": "Optional look of the graph page, where modules are drawn with arrows from what they depend on.",
       "additionalProperties": false,
       "properties": {
         "direction": {
@@ -71,7 +71,7 @@
   "patternProperties": {
     "^\\$contents:": {
       "$ref": "#/definitions/card",
-      "description": "What sits directly under a category, without a card around it. The key is $contents: followed by the category name. Its lessons and folders show next to the cards of that category."
+      "description": "What sits directly under a category, without a module around it. The key is $contents: followed by the category name. Its items and folders show next to the modules of that category."
     }
   },
   "additionalProperties": {
@@ -102,36 +102,36 @@
     },
     "card": {
       "type": "object",
-      "description": "A card, any file or folder next to library.json: where it sits and which lessons belong to it.",
+      "description": "A module, any file or folder next to library.json: where it sits and which items belong to it.",
       "additionalProperties": false,
       "properties": {
         "category": {
           "type": "string",
-          "description": "Cards with the same category are shown together under a folder with this name."
+          "description": "Modules with the same category are shown together under a folder with this name."
         },
         "order": {
           "type": "integer",
-          "description": "Position among the cards in the same category. Lower comes first. Cards without an order go after those with one, sorted by name.",
+          "description": "Position among the modules in the same category. Lower comes first. Modules without an order go after those with one, sorted by name.",
           "minimum": 0
         },
         "title": {
           "type": "string",
-          "description": "Shown next to the card name in the Library view."
+          "description": "Shown next to the module name in the Library view."
         },
         "description": {
           "type": "string",
-          "description": "One or two sentences about the card. Shown next to the name, after the title."
+          "description": "One or two sentences about the module. Shown next to the name, after the title."
         },
         "color": {
           "$ref": "#/definitions/color"
         },
         "icon": {
           "type": "string",
-          "description": "Icon shown for this card in the Library view: an icon id from the active icon theme, or a codicon like $(book). Completion lists the theme's icons."
+          "description": "Icon shown for this module in the Library view: an icon id from the active icon theme, or a codicon like $(book). Completion lists the theme's icons."
         },
         "lessons": {
           "type": "array",
-          "description": "The files that belong to this card. A folder card also shows the files inside it without listing them here; an entry here adds details to such a file or hides it.",
+          "description": "The files that belong to this module. A folder module also shows the files inside it without listing them here; an entry here adds details to such a file or hides it.",
           "items": {
             "$ref": "#/definitions/lesson"
           }
@@ -144,14 +144,14 @@
         },
         "dependsOn": {
           "type": "array",
-          "description": "The cards this card builds on, by their key in this file. Drawn as arrows on the graph page.",
+          "description": "The modules this module builds on, by their key in this file. Drawn as arrows on the graph page.",
           "items": {
             "type": "string"
           }
         },
         "position": {
           "type": "object",
-          "description": "Where the card sits on the graph page after it was dragged. Written by the extension.",
+          "description": "Where the module sits on the graph page after it was dragged. Written by the extension.",
           "additionalProperties": false,
           "properties": {
             "x": {
@@ -169,7 +169,7 @@
         },
         "folders": {
           "type": "array",
-          "description": "Folders inside this card that group its lessons. A folder with a path is a directory on disk whose files are lessons; one without is virtual and holds the lessons that name it in their folder.",
+          "description": "Folders inside this module that group its items. A folder with a path is a directory on disk whose files are items; one without is virtual and holds the items that name it in their folder.",
           "items": {
             "$ref": "#/definitions/folder"
           }
@@ -177,7 +177,7 @@
       },
       "defaultSnippets": [
         {
-          "label": "Card with lessons",
+          "label": "Module with items",
           "body": {
             "category": "${1:Things I learned this week}",
             "lessons": [
@@ -192,7 +192,7 @@
     },
     "lesson": {
       "type": "object",
-      "description": "A file that belongs to the card, plus optional order and metadata.",
+      "description": "A file that belongs to the module, plus optional order and metadata.",
       "required": [
         "name"
       ],
@@ -207,7 +207,7 @@
         },
         "order": {
           "type": "integer",
-          "description": "Position under the card. Lower comes first. Lessons without an order go after those with one, sorted by name.",
+          "description": "Position under the module. Lower comes first. Items without an order go after those with one, sorted by name.",
           "minimum": 0
         },
         "title": {
@@ -242,7 +242,7 @@
         },
         "dependsOn": {
           "type": "array",
-          "description": "The lessons of this card that come before this one, by their name. Shown in the hover and drawn as arrows in the lesson graph.",
+          "description": "The items of this module that come before this one, by their name. Shown in the hover and drawn as arrows in the item graph.",
           "items": {
             "type": "string"
           },
@@ -250,23 +250,23 @@
         },
         "folder": {
           "type": "string",
-          "description": "The folder inside the card that holds this lesson, for example Lessons or Lessons/Basics. A name that is not declared under folders makes a virtual folder."
+          "description": "The folder inside the module that holds this item, for example Exercises or Exercises/Basics. A name that is not declared under folders makes a virtual folder."
         },
         "hidden": {
           "type": "boolean",
-          "description": "true keeps a file that sits in a card folder or a folder on disk out of the Library view."
+          "description": "true keeps a file that sits in a module folder or a folder on disk out of the Library view."
         }
       },
       "defaultSnippets": [
         {
-          "label": "Lesson",
+          "label": "Item",
           "body": {
             "name": "${1:declare.cs}",
             "order": "^${2:1}"
           }
         },
         {
-          "label": "Lesson with metadata",
+          "label": "Item with metadata",
           "body": {
             "name": "${1:declare.cs}",
             "order": "^${2:1}",
@@ -279,7 +279,7 @@
     },
     "folder": {
       "type": "object",
-      "description": "A folder inside a card. Nesting comes from slashes in the name.",
+      "description": "A folder inside a module. Nesting comes from slashes in the name.",
       "required": [
         "name"
       ],
@@ -287,14 +287,14 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "The folder as shown in the card. Slashes nest it, for example Lessons/Basics.",
+          "description": "The folder as shown in the module. Slashes nest it, for example Exercises/Basics.",
           "examples": [
-            "Lessons"
+            "Exercises"
           ]
         },
         "path": {
           "type": "string",
-          "description": "A directory, relative to library.json. When set, the folder is that directory and its files are lessons. Leave it out for a virtual folder."
+          "description": "A directory, relative to library.json. When set, the folder is that directory and its files are items. Leave it out for a virtual folder."
         },
         "order": {
           "type": "integer",
@@ -317,14 +317,14 @@
         {
           "label": "Virtual folder",
           "body": {
-            "name": "${1:Lessons}"
+            "name": "${1:Exercises}"
           }
         },
         {
           "label": "Folder on disk",
           "body": {
-            "name": "${1:Lessons}",
-            "path": "${2:lessons}"
+            "name": "${1:Exercises}",
+            "path": "${2:exercises}"
           }
         }
       ]
@@ -392,7 +392,7 @@
       ]
     },
     "preview": {
-      "description": "What the hover shows. true shows everything, false hides the hover. An object configures the parts: anything left out is inherited from the card, then the category, then the file type.",
+      "description": "What the hover shows. true shows everything, false hides the hover. An object configures the parts: anything left out is inherited from the module, then the category, then the file type.",
       "oneOf": [
         {
           "type": "boolean"
@@ -462,7 +462,7 @@
     },
     "dateFormat": {
       "type": "string",
-      "description": "How a lesson date is written in the row. 'smart' shows Today, Yesterday, the weekday for the last week, then the full date. Otherwise a pattern with the tokens YYYY, YY, MMMM, MMM, MM, M, DD, D, dddd, ddd, for example MM/DD or MMM D, YYYY.",
+      "description": "How an item date is written in the row. 'smart' shows Today, Yesterday, the weekday for the last week, then the full date. Otherwise a pattern with the tokens YYYY, YY, MMMM, MMM, MM, M, DD, D, dddd, ddd, for example MM/DD or MMM D, YYYY.",
       "anyOf": [
         {
           "enum": [
@@ -489,7 +489,7 @@
     },
     "row": {
       "type": "object",
-      "description": "How the row looks in the Library view. Anything left out is inherited from the card, then the category, then the file type. On a card or category, applyTo says whether it covers the row itself, the rows inside, or both.",
+      "description": "How the row looks in the Library view. Anything left out is inherited from the module, then the category, then the file type. On a module or category, applyTo says whether it covers the row itself, the rows inside, or both.",
       "additionalProperties": false,
       "properties": {
         "label": {
@@ -518,7 +518,7 @@
             "self",
             "children"
           ],
-          "description": "On a card or category: all (default) applies to it and everything inside; self applies only to its own row; children applies only to the rows inside it."
+          "description": "On a module or category: all (default) applies to it and everything inside; self applies only to its own row; children applies only to the rows inside it."
         }
       },
       "defaultSnippets": [

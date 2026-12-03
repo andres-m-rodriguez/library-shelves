@@ -16,7 +16,7 @@ function nodeOf(layout: GraphLayout, id: string): GraphNode {
 }
 
 function viewOf(layout: GraphLayout, lanes: [string, LaneInfo][] = []): GraphView {
-   return { title: "Lesson graph of MyCard.md", nonce: NONCE, layout, lanes: new Map(lanes), colors: new Map<string, string>() };
+   return { title: "Item graph of MyCard.md", nonce: NONCE, layout, lanes: new Map(lanes), colors: new Map<string, string>() };
 }
 
 describe("layoutGraph layering", () => {
@@ -201,7 +201,7 @@ describe("renderGraphHtml", () => {
 
    test("shows an empty state when the card has no lessons", () => {
       const html = renderGraphHtml(viewOf(layoutGraph([])));
-      assert.ok(html.includes("has no lessons yet"));
+      assert.ok(html.includes("has no items yet"));
       assert.ok(!html.includes("<svg"));
    });
 
@@ -211,7 +211,7 @@ describe("renderGraphHtml", () => {
    });
 
    test("renderMessageHtml escapes the message", () => {
-      const html = renderMessageHtml("Lesson graph", NONCE, "gone <b>");
+      const html = renderMessageHtml("Item graph", NONCE, "gone <b>");
       assert.ok(html.includes("gone &lt;b&gt;"));
    });
 });

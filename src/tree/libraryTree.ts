@@ -6,6 +6,7 @@ import {
    LIBRARY_GLOB,
    TREE_MIME,
    URI_LIST_MIME,
+   EXTERNAL_DROP_MIMES,
    type BackgroundMeta,
    type Card,
    type CardMeta,
@@ -15,6 +16,7 @@ import {
    type Day,
    type DragRef,
    type FileTypeMeta,
+   type FolderMeta,
    type GraphMeta,
    type HoverRef,
    type IconCatalog,
@@ -30,6 +32,7 @@ import {
 } from "../contracts";
 import { dayKey, dayLabel, longDate } from "../dates";
 import {
+   allFolders,
    buildCardContents,
    byOrderThenName,
    contentsCategory,
@@ -38,6 +41,7 @@ import {
    isContentsKey,
    isSkippedFolder,
    lessonCount,
+   normalizeFolderPath,
    pathKey,
    rootLessons,
    scannedDirectories,
@@ -48,7 +52,7 @@ import { EMPTY_CATALOG } from "../library/icons";
 import { readMapping } from "../library/jsonDocument";
 import { fileTypeMeta, resolvePreview } from "../library/preview";
 import { appliesToChildren, appliesToSelf, formatDay, resolveRow } from "../library/rows";
-import { writeCardOrder, writeCategoryOrder, writeLessonDate, writeLessonOrder, type FolderMove } from "../library/writes";
+import { writeCardOrder, writeCategoryOrder, writeFolderEntries, writeLessonDate, writeLessonOrder, type FolderMove } from "../library/writes";
 import { parsers } from "../parsers";
 import { HoverCards } from "./hoverCards";
 import { nodeId } from "./nodeId";
@@ -102,8 +106,9 @@ export class LibraryTree
    readonly onDidChangeFileDecorations = this.decorationsChanged.event;
 
    readonly dragMimeTypes = [TREE_MIME, URI_LIST_MIME];
-   readonly dropMimeTypes = [TREE_MIME, URI_LIST_MIME];
+   readonly dropMimeTypes = [TREE_MIME, ...EXTERNAL_DROP_MIMES];
 
+   libraries: vscode.Uri[] = [];
    cards: Card[] = [];
    categories: Category[] = [];
    uncategorized: Card[] = [];
@@ -250,6 +255,7 @@ export class LibraryTree
          day.lessons.sort((a, b) => byOrderThenName(a.card, b.card) || byOrderThenName(a, b));
       }
 
+      this.libraries = jsonFiles;
       this.cards = cards;
       this.categories = [...categories.values()].sort((a, b) => {
          const orderA = a.meta.order ?? Number.MAX_SAFE_INTEGER;
@@ -381,7 +387,7 @@ export class LibraryTree
             item.contextValue = "card";
             item.description = card.exists ? this.rowDescription(node, row) : "missing";
             if (!card.exists) {
-               item.tooltip = "The library lists this card, but the file or folder does not exist";
+               item.tooltip = "The library lists this module, but the file or folder does not exist";
             }
             this.applyIcon(item, card.meta.icon, card.meta.color, `card/${this.cards.indexOf(card)}`, card.isFolder);
             return item;
@@ -605,6 +611,7 @@ export class LibraryTree
 
    async handleDrop(target: Node | undefined, dataTransfer: vscode.DataTransfer): Promise<void> {
       if (!target) {
+         await this.dropOnEmptySpace(dataTransfer);
          return;
       }
       const internalRefs = parsers.dragRef.fromTransfer(dataTransfer);
@@ -621,12 +628,7 @@ export class LibraryTree
          return;
       }
       if (target.kind === "day") {
-         for (const ref of refs) {
-            const lesson = ref.kind === "lesson" ? this.findLesson(ref) : undefined;
-            if (lesson) {
-               await writeLessonDate(lesson, target.day.key);
-            }
-         }
+         await this.dropOnDay(target.day, refs, external);
          return;
       }
       const card = cardOfTarget(target);
@@ -643,7 +645,121 @@ export class LibraryTree
          return;
       }
       const externalFiles = await filesOnly(external);
+      const externalDirectories = external.filter((uri) => !externalFiles.includes(uri));
       await this.dropLessons(target, card, refs, externalFiles);
+      await this.dropDirectories(target, card, externalDirectories);
+   }
+
+   private async dropOnDay(day: Day, refs: DragRef[], external: vscode.Uri[]): Promise<void> {
+      const lessons: Lesson[] = [];
+      for (const ref of refs) {
+         const lesson = ref.kind === "lesson" ? this.findLesson(ref) : undefined;
+         if (lesson) {
+            lessons.push(lesson);
+         }
+      }
+      const unknown: string[] = [];
+      for (const uri of external) {
+         const lesson = this.findLessonByUri(uri);
+         if (lesson) {
+            lessons.push(lesson);
+         } else {
+            unknown.push(path.basename(uri.fsPath));
+         }
+      }
+      if (unknown.length) {
+         const names = unknown.join(", ");
+         vscode.window.showWarningMessage(`${names} is not an item of any module yet. Drop it on a module first, then onto a day.`);
+      }
+      for (const lesson of lessons) {
+         await writeLessonDate(lesson, day.key);
+      }
+   }
+
+   private async dropOnEmptySpace(dataTransfer: vscode.DataTransfer): Promise<void> {
+      const internalRefs = parsers.dragRef.fromTransfer(dataTransfer);
+      if (internalRefs) {
+         return;
+      }
+      const external = await externalUris(dataTransfer);
+      const fresh = external.filter((uri) => !this.findCardByUri(uri));
+      const byLibrary = new Map<string, { jsonUri: vscode.Uri; uris: vscode.Uri[] }>();
+      const homeless: string[] = [];
+      for (const uri of fresh) {
+         const jsonUri = this.libraryFor(uri);
+         if (!jsonUri) {
+            homeless.push(path.basename(uri.fsPath));
+            continue;
+         }
+         const group = byLibrary.get(jsonUri.fsPath) ?? { jsonUri, uris: [] };
+         group.uris.push(uri);
+         byLibrary.set(jsonUri.fsPath, group);
+      }
+      if (homeless.length) {
+         const names = homeless.join(", ");
+         vscode.window.showWarningMessage(`No ${LIBRARY_FILE} to add ${names} to. Drop it on a category, or onto the module it belongs to.`);
+      }
+      for (const { jsonUri, uris } of byLibrary.values()) {
+         const folder = path.dirname(jsonUri.fsPath);
+         const newKeys = uris.map((uri) => toRelative(folder, uri.fsPath));
+         const staying = this.uncategorized.filter((c) => c.jsonUri.fsPath === jsonUri.fsPath).map((c) => c.key);
+         await writeCardOrder(jsonUri, undefined, [...staying, ...newKeys]);
+      }
+   }
+
+   private libraryFor(uri: vscode.Uri): vscode.Uri | undefined {
+      const key = pathKey(uri.fsPath);
+      const holds = (jsonUri: vscode.Uri): boolean => {
+         const folder = pathKey(path.dirname(jsonUri.fsPath));
+         return key.startsWith(`${folder}/`);
+      };
+      const holding = this.libraries.filter(holds);
+      const deepestFirst = holding.sort((a, b) => b.fsPath.length - a.fsPath.length);
+      const deepest = deepestFirst[0];
+      if (deepest) {
+         return deepest;
+      }
+      return this.libraries.length === 1 ? this.libraries[0] : undefined;
+   }
+
+   private async dropDirectories(target: Node, card: Card, directories: vscode.Uri[]): Promise<void> {
+      if (!directories.length) {
+         return;
+      }
+      const names = directories.map((uri) => path.basename(uri.fsPath));
+      const destination = destinationOf(target, card);
+      if (destination.physical) {
+         const listed = names.join(", ");
+         vscode.window.showWarningMessage(
+            `${destination.label} is a folder on disk, so its items are the files inside it. Move ${listed} there in the Explorer instead.`,
+         );
+         return;
+      }
+      const jsonFolder = path.dirname(card.jsonUri.fsPath);
+      const scanned = scannedDirectories(card);
+      const takenNames = new Set(allFolders(card).map((folder) => folder.path.toLowerCase()));
+      const entries: FolderMeta[] = [];
+      const alreadyShown: string[] = [];
+      for (const uri of directories) {
+         const key = pathKey(uri.fsPath);
+         const shown = scanned.some((dir) => key === dir || key.startsWith(`${dir}/`));
+         const base = normalizeFolderPath(path.basename(uri.fsPath));
+         const name = destination.path ? `${destination.path}/${base}` : base;
+         if (shown || takenNames.has(name.toLowerCase())) {
+            alreadyShown.push(base);
+            continue;
+         }
+         takenNames.add(name.toLowerCase());
+         const relative = toRelative(jsonFolder, uri.fsPath) || ".";
+         entries.push({ name, path: relative });
+      }
+      if (alreadyShown.length) {
+         const listed = alreadyShown.join(", ");
+         vscode.window.showInformationMessage(`${listed} is already a folder in ${card.name}.`);
+      }
+      if (entries.length) {
+         await writeFolderEntries(card.jsonUri, card.key, entries);
+      }
    }
 
    private async dropIntoCategory(target: CategoryNode, refs: DragRef[], external: vscode.Uri[]): Promise<void> {
@@ -770,7 +886,7 @@ export class LibraryTree
       if (blocked.length) {
          const names = blocked.map((m) => path.basename(m.name)).join(", ");
          vscode.window.showWarningMessage(
-            `${destination.label} is a folder on disk, so its lessons are the files inside it. Move ${names} there in the Explorer instead.`,
+            `${destination.label} is a folder on disk, so its items are the files inside it. Move ${names} there in the Explorer instead.`,
          );
       }
       const moving = dropped.filter((m) => !blocked.includes(m));
@@ -902,7 +1018,7 @@ function destinationOf(target: Node, card: Card): Destination {
 function folderDescription(folder: LessonFolder): string {
    const count = lessonCount(folder);
    const state = folder.physical ? (folder.exists ? "on disk" : "missing") : "virtual";
-   const lessons = `${count} lesson${count === 1 ? "" : "s"}`;
+   const lessons = `${count} item${count === 1 ? "" : "s"}`;
    return joinParts([lessons, state, folder.meta.description]);
 }
 

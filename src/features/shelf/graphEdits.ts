@@ -35,7 +35,7 @@ export async function link(ctx: FeatureContext, uri: vscode.Uri, prerequisite: s
       const dependencies = dependencyMap(parsers.libraryFile.cards(data));
       const current = option(dependencies.get(card));
       if (!current.some || !dependencies.has(prerequisite)) {
-         problems.push("That card is no longer in the library.");
+         problems.push("That module is no longer in the library.");
          return;
       }
       if (current.value.includes(prerequisite)) {
@@ -44,7 +44,7 @@ export async function link(ctx: FeatureContext, uri: vscode.Uri, prerequisite: s
       if (wouldCycle(dependencies, prerequisite, card)) {
          problems.push(
             prerequisite === card
-               ? "A card cannot depend on itself."
+               ? "A module cannot depend on itself."
                : `${prerequisite} already builds on ${card}, so this would make a loop.`,
          );
          return;

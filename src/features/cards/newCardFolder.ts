@@ -15,7 +15,7 @@ export async function newCardFolder(ctx: FeatureContext, node: Option<Node>): Pr
    }
    const folder = path.dirname(jsonUri.value.fsPath);
    const typed = await ctx.dialogs.input({
-      prompt: category.some ? `Name of the new folder card in ${category.value.name}` : "Name of the new folder card",
+      prompt: category.some ? `Name of the folder for the new module in ${category.value.name}` : "Name of the folder for the new module",
       placeHolder: "week-3",
       validateInput: async (value) => {
          const invalid = option(parsers.fileName.validate(value));
@@ -25,7 +25,7 @@ export async function newCardFolder(ctx: FeatureContext, node: Option<Node>): Pr
          const folderName = value.trim();
          const candidate = vscode.Uri.file(path.join(folder, folderName));
          const alreadyThere = await exists(candidate);
-         return alreadyThere ? `${folderName} already exists. Use Add Card to list it instead.` : "";
+         return alreadyThere ? `${folderName} already exists. Use Add Existing Files as Modules to list it instead.` : "";
       },
    });
    if (!typed.some) {

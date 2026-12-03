@@ -18,7 +18,7 @@ export interface Parts {
 export async function configurePreview(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const target = ctx.selection.first(node);
    if (!target.some || target.value.kind === "day" || target.value.kind === "folder") {
-      ctx.dialogs.info("Right-click a category, card or lesson in the Library view to configure its preview.");
+      ctx.dialogs.info("Right-click a category, module or item in the Library view to choose what its hover preview shows.");
       return;
    }
    const row = target.value;

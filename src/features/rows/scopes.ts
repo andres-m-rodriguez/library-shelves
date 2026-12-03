@@ -80,10 +80,10 @@ export function settingPathOf(data: Data, scope: Scope, field: SettingField): Op
 function lessonScopes(row: LessonNode): ScopeItem[] {
    const { lesson } = row;
    const fileName = path.basename(lesson.uri.fsPath);
-   const items: ScopeItem[] = [{ role: "lesson", lesson, label: "This lesson", description: `only ${fileName}` }];
-   items.push(...fileTypeScope(fileName, "every lesson of this type in this library"));
+   const items: ScopeItem[] = [{ role: "lesson", lesson, label: "This item", description: `only ${fileName}` }];
+   items.push(...fileTypeScope(fileName, "every item of this type in this library"));
    if (lesson.card.categoryContents !== true) {
-      items.push({ role: "card", card: lesson.card, label: `Card ${lesson.card.name}`, description: "every lesson in this card" });
+      items.push({ role: "card", card: lesson.card, label: `Module ${lesson.card.name}`, description: "every item in this module" });
    }
    items.push(...categoryScope(lesson.card));
    return items;
@@ -92,7 +92,7 @@ function lessonScopes(row: LessonNode): ScopeItem[] {
 function cardScopes(row: CardNode): ScopeItem[] {
    const { card } = row;
    const fileName = path.basename(card.uri.fsPath);
-   const items: ScopeItem[] = [{ role: "card", card, label: "This card", description: `${card.name} and its lessons` }];
+   const items: ScopeItem[] = [{ role: "card", card, label: "This module", description: `${card.name} and its items` }];
    items.push(...fileTypeScope(fileName, "every file of this type in this library"));
    items.push(...categoryScope(card));
    return items;
@@ -111,5 +111,5 @@ function categoryScope(card: Card): ScopeItem[] {
    if (!category.some) {
       return [];
    }
-   return [{ role: "category", name: category.value, label: `Category ${category.value}`, description: "every card and lesson in this category" }];
+   return [{ role: "category", name: category.value, label: `Category ${category.value}`, description: "every module and item in this category" }];
 }

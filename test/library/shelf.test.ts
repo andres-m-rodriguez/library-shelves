@@ -43,6 +43,8 @@ describe("buildShelf", () => {
                   {
                      key: "Scopes.md",
                      label: "How scopes work",
+                     title: "How scopes work",
+                     icon: "",
                      fileName: "Scopes.md",
                      description: "Blocks and lifetimes",
                      color: "var(--vscode-charts-blue)",
@@ -51,8 +53,8 @@ describe("buildShelf", () => {
                      dependsOn: [],
                      position: undefined,
                      lessons: [
-                        { name: "lessons/Block.cs", label: "Block scope", fileName: "Block.cs", detail: "Braces", tags: ["scope"], color: "", exists: true, runnable: true, dependsOn: [], folder: "" },
-                        { name: "notes.txt", label: "notes.txt", fileName: "notes.txt", detail: "", tags: [], color: "", exists: false, runnable: false, dependsOn: ["lessons/Block.cs"], folder: "Extras" },
+                        { name: "lessons/Block.cs", label: "Block scope", title: "Block scope", fileName: "Block.cs", detail: "Braces", tags: ["scope"], color: "", exists: true, runnable: true, dependsOn: [], folder: "" },
+                        { name: "notes.txt", label: "notes.txt", title: "", fileName: "notes.txt", detail: "", tags: [], color: "", exists: false, runnable: false, dependsOn: ["lessons/Block.cs"], folder: "Extras" },
                      ],
                   },
                ],
@@ -65,7 +67,13 @@ describe("buildShelf", () => {
    test("a card without a title is labelled by its file name", () => {
       const shelf = buildShelf(SHELF_PATH, [], [makeCard("Projects/ForLoops.cs")]);
       assert.equal(shelf.uncategorized[0].label, "ForLoops.cs");
+      assert.equal(shelf.uncategorized[0].title, "");
       assert.equal(shelf.uncategorized[0].runnable, true);
+   });
+
+   test("a card carries the icon written in the library", () => {
+      const shelf = buildShelf(SHELF_PATH, [], [makeCard("If.md", { icon: "$(book)" })]);
+      assert.equal(shelf.uncategorized[0].icon, "$(book)");
    });
 
    test("cards from another library file are left out", () => {

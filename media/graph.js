@@ -128,7 +128,7 @@
    function render(app, host) {
       const model = app.model();
       const scope = app.scope ? app.scope() : "cards";
-      const noun = app.noun || "card";
+      const noun = app.noun || "module";
       if (last.scope !== scope) {
          cancelAnimationFrame(last.frame);
          last.positions = new Map();
@@ -146,7 +146,7 @@
       host.replaceChildren();
       if (!entries.length) {
          app.setCount("");
-         host.append(app.notice(`No ${noun}s to draw.`, app.emptyHint || "Add cards on the Shelves page, or change the filters."));
+         host.append(app.notice(`No ${noun}s to draw.`, app.emptyHint || "Add modules on the Shelves page, or change the filters."));
          return;
       }
 
@@ -283,7 +283,7 @@
          }
          node.title = [card.label, card.description, `Click to open. Drag to move. Drag the dot onto a ${noun} that builds on this one.`].filter(Boolean).join("\n");
 
-         const lessons = app.subtitle ? app.subtitle(card) : card.lessons.length ? app.plural(card.lessons.length, "lesson") : "No lessons";
+         const lessons = app.subtitle ? app.subtitle(card) : card.lessons.length ? app.plural(card.lessons.length, "item") : "No items";
          if (style === "cover") {
             node.append(app.el("div", "gnode-initial", (card.label.trim()[0] || "?").toUpperCase()), app.el("div", "gnode-title", card.label));
          } else if (style === "reveal") {
@@ -483,7 +483,7 @@
 
       page.append(graph, tools);
       if (!edgeCount) {
-         page.append(app.el("div", "graph-hint", `No ${noun} depends on another yet. Hover a ${noun} and drag its dot onto the ${noun} that builds on it, or right-click a ${noun} and choose Set Dependencies.`));
+         page.append(app.el("div", "graph-hint", `No ${noun} depends on another yet. Hover a ${noun} and drag its dot onto the ${noun} that builds on it, or right-click a ${noun} and choose Dependencies.`));
       }
       host.append(page);
 

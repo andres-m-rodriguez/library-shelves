@@ -14,7 +14,7 @@ type Item = vscode.QuickPickItem & ({ role: "category"; name: Option<string> } |
 export async function moveToCategory(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const cards = ctx.selection.targetsOf(node).flatMap((n) => (n.kind === "card" ? [n.card] : []));
    if (!cards.length) {
-      ctx.dialogs.info("Select one or more cards in the Library view to move them.");
+      ctx.dialogs.info("Select one or more modules in the Library view to move them.");
       return;
    }
    const single = cards.length === 1 ? some(cards[0]) : none;
@@ -23,7 +23,7 @@ export async function moveToCategory(ctx: FeatureContext, node: Option<Node>): P
       role: "category",
       name: some(c.name),
       label: `$(folder) ${c.name}`,
-      description: single.some && sameName(current, some(c.name)) ? "current" : `${c.cards.length} card${c.cards.length === 1 ? "" : "s"}`,
+      description: single.some && sameName(current, some(c.name)) ? "current" : `${c.cards.length} module${c.cards.length === 1 ? "" : "s"}`,
    }));
    items.push(
       { role: "separator", label: "", kind: vscode.QuickPickItemKind.Separator },
@@ -36,7 +36,7 @@ export async function moveToCategory(ctx: FeatureContext, node: Option<Node>): P
       { role: "new", label: "$(new-folder) New category..." },
    );
    const pick = await ctx.dialogs.pick(items, {
-      placeHolder: `Move ${single.some ? single.value.name : `${cards.length} cards`} to`,
+      placeHolder: `Move ${single.some ? single.value.name : `${cards.length} modules`} to`,
       matchOnDescription: true,
    });
    if (!pick.some || pick.value.role === "separator") {

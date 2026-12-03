@@ -17,7 +17,7 @@ export async function pickCategory(ctx: FeatureContext, controller: FilterContro
          role: "category",
          name: category.name,
          label: `$(folder) ${category.name}`,
-         description: active.has(category.name.toLowerCase()) ? `${plural(category.cards.length, "card")} · current` : plural(category.cards.length, "card"),
+         description: active.has(category.name.toLowerCase()) ? `${plural(category.cards.length, "module")} · current` : plural(category.cards.length, "module"),
       }),
    );
    if (active.size) {

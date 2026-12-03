@@ -11,9 +11,9 @@ import { addFolderEntry, joinFolderPath, validateFolderName } from "./folderWrit
 type KindItem = vscode.QuickPickItem & ({ role: "virtual" } | { role: "createDirectory" } | { role: "existingDirectory" });
 
 const KINDS: KindItem[] = [
-   { role: "virtual", label: "$(folder) Virtual folder", description: "only in the library file, groups lessons without moving any file" },
-   { role: "createDirectory", label: "$(new-folder) New folder on disk", description: "creates a directory; the files in it become lessons" },
-   { role: "existingDirectory", label: "$(folder-opened) Existing folder on disk", description: "pick a directory; the files in it become lessons" },
+   { role: "virtual", label: "$(folder) Virtual folder", description: "only in the library file, groups items without moving any file" },
+   { role: "createDirectory", label: "$(new-folder) New folder on disk", description: "creates a directory; the files in it become items" },
+   { role: "existingDirectory", label: "$(folder-opened) Existing folder on disk", description: "pick a directory; the files in it become items" },
 ];
 
 interface Place {
@@ -24,7 +24,7 @@ interface Place {
 export async function newFolder(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const card = ctx.selection.cardOf(node);
    if (!card.some) {
-      ctx.dialogs.info("Select a card, or something inside one, in the Library view first.");
+      ctx.dialogs.info("Select a module, or something inside one, in the Library view first.");
       return;
    }
    const place: Place = { card: card.value, parent: parentOf(ctx.selection.first(node)) };
@@ -65,8 +65,8 @@ function takenMessage(place: Place, value: string): string {
 
 async function newVirtualFolder(ctx: FeatureContext, place: Place): Promise<void> {
    const typed = await ctx.dialogs.input({
-      prompt: `Name of the new virtual folder in ${place.card.name}. Use / to nest, for example Lessons/Basics`,
-      placeHolder: "Lessons",
+      prompt: `Name of the new virtual folder in ${place.card.name}. Use / to nest, for example Exercises/Basics`,
+      placeHolder: "Exercises",
       validateInput: (value) => validateFolderName(value, true) || takenMessage(place, value),
    });
    if (!typed.some) {
@@ -114,7 +114,7 @@ async function newDirectory(ctx: FeatureContext, place: Place): Promise<void> {
    const base = directoryBase(place);
    const typed = await ctx.dialogs.input({
       prompt: `Name of the new folder. It is created in ${base.fsPath}`,
-      placeHolder: "Lessons",
+      placeHolder: "Exercises",
       validateInput: async (value) => {
          const invalid = validateFolderName(value, false) || takenMessage(place, value);
          if (invalid) {
@@ -152,7 +152,7 @@ async function existingDirectory(ctx: FeatureContext, place: Place): Promise<voi
       return;
    }
    if (place.card.isFolder && pathKey(picked.value.fsPath) === pathKey(place.card.uri.fsPath)) {
-      ctx.dialogs.info(`${place.card.name} is the card itself. Its files are lessons already.`);
+      ctx.dialogs.info(`${place.card.name} is the module itself. Its files are items already.`);
       return;
    }
    const typed = await ctx.dialogs.input({

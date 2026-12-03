@@ -6,14 +6,14 @@ import { plural } from "../../services";
 export async function removeCards(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const cards = ctx.selection.targetsOfKind(node, "card").map((n) => n.card);
    if (!cards.length) {
-      ctx.dialogs.info("Select one or more cards in the Library view to remove them.");
+      ctx.dialogs.info("Select one or more modules in the Library view to remove them.");
       return;
    }
    const confirmed = await ctx.dialogs.confirm({
-      question: `Remove ${plural(cards.length, "card")} from the library?`,
+      question: `Remove ${plural(cards.length, "module")} from the library?`,
       action: "Remove",
       affected: cards.map((c) => c.name),
-      keeps: "The card files and their lesson files stay on disk.",
+      keeps: "The module files and their item files stay on disk.",
       changes: "Only the entries in the library go away.",
    });
    if (!confirmed) {
@@ -30,5 +30,5 @@ export async function removeCards(ctx: FeatureContext, node: Option<Node>): Prom
       }
    }
    await batch.saveAll();
-   ctx.dialogs.status(`removed ${plural(removed, "card")}`);
+   ctx.dialogs.status(`removed ${plural(removed, "module")}`);
 }

@@ -8,16 +8,16 @@ import { hideLessonEntries, removeLessonEntries } from "./lessonWrites";
 export async function removeLessons(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const lessons = ctx.selection.targetsOfKind(node, "lesson").map((n) => n.lesson);
    if (!lessons.length) {
-      ctx.dialogs.info("Select one or more lessons in the Library view to remove them.");
+      ctx.dialogs.info("Select one or more items in the Library view to remove them.");
       return;
    }
    const confirmed = await ctx.dialogs.confirm({
-      question: `Remove ${plural(lessons.length, "lesson")} from the library?`,
+      question: `Remove ${plural(lessons.length, "item")} from the library?`,
       action: "Remove",
       affected: lessons.map((l) => l.meta.name),
       keeps: "The files stay on disk.",
       changes: hidesAny(lessons)
-         ? "Only the library changes: listed entries go away, and files that sit in a card folder or a folder on disk are marked hidden so they stay out of the view."
+         ? "Only the library changes: listed entries go away, and files that sit in a module folder or a folder on disk are marked hidden so they stay out of the view."
          : "Only their entries in the library go away.",
    });
    if (!confirmed) {
@@ -34,7 +34,7 @@ export async function removeLessons(ctx: FeatureContext, node: Option<Node>): Pr
       }
    }
    await batch.saveAll();
-   ctx.dialogs.status(`removed ${plural(removed, "lesson")}`);
+   ctx.dialogs.status(`removed ${plural(removed, "item")}`);
 }
 
 interface LessonGroup {

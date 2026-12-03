@@ -26,7 +26,7 @@ export async function setDependencies(ctx: FeatureContext, node: Option<Node>): 
    const targets = ctx.selection.targetsOfKind(node, "lesson");
    const target = map(option(targets[0]), (n) => n.lesson);
    if (!target.some) {
-      ctx.dialogs.info("Right-click a lesson in the Library view to choose the lessons it depends on.");
+      ctx.dialogs.info("Right-click an item in the Library view to choose the items it depends on.");
       return;
    }
    const lesson = target.value;
@@ -37,7 +37,7 @@ export async function setDependencies(ctx: FeatureContext, node: Option<Node>): 
    const known = new Set(others.map((other) => other.meta.name));
    const missing = [...current].filter((name) => !known.has(name));
    if (!others.length && !missing.length) {
-      ctx.dialogs.info(`${label} is the only lesson in ${card.name}. Add more lessons to connect them.`);
+      ctx.dialogs.info(`${label} is the only item in ${card.name}. Add more items to connect them.`);
       return;
    }
    const lessonItems: DependencyItem[] = others.map((other) => ({
@@ -49,11 +49,11 @@ export async function setDependencies(ctx: FeatureContext, node: Option<Node>): 
    const missingItems: DependencyItem[] = missing.map((name) => ({
       name,
       label: path.basename(name),
-      description: "missing: not a lesson of this card. Uncheck to drop it",
+      description: "missing: not an item of this module. Uncheck to drop it",
       picked: true,
    }));
    const picks = await ctx.dialogs.pickMany([...lessonItems, ...missingItems], {
-      placeHolder: `Lessons that ${label} depends on. They come before it in the graph`,
+      placeHolder: `Items that ${label} depends on. They come before it in the graph`,
       matchOnDescription: true,
    });
    if (!picks.some) {
@@ -63,7 +63,7 @@ export async function setDependencies(ctx: FeatureContext, node: Option<Node>): 
    const cycle = cycleWith(card.lessons, lesson, chosen);
    if (cycle.some) {
       const trail = cycle.value.map((name) => path.basename(name)).join(" > ");
-      void ctx.dialogs.warn(`Not saved, because that would make the lessons depend on each other in a circle: ${trail}. Uncheck one of them.`);
+      void ctx.dialogs.warn(`Not saved, because that would make the items depend on each other in a circle: ${trail}. Uncheck one of them.`);
       return;
    }
    let saved = false;
@@ -77,7 +77,7 @@ export async function setDependencies(ctx: FeatureContext, node: Option<Node>): 
       saved = true;
    });
    if (saved) {
-      ctx.dialogs.status(`${label} depends on ${plural(chosen.length, "lesson")}`);
+      ctx.dialogs.status(`${label} depends on ${plural(chosen.length, "item")}`);
    }
 }
 

@@ -33,7 +33,7 @@ export async function addCard(ctx: FeatureContext, node: Option<Node>): Promise<
    const notTaken = (uri: vscode.Uri) => !taken.has(uri.fsPath.toLowerCase());
    const fileItems: Candidate[] = foundFiles.filter(notTaken).map((uri) => {
       const owner = option(lessonOwners.get(uri.fsPath.toLowerCase()));
-      const description = orElse(map(owner, (name) => `lesson in ${name}`), "");
+      const description = orElse(map(owner, (name) => `item in ${name}`), "");
       return { label: toRelative(folder, uri.fsPath), description, iconPath: vscode.ThemeIcon.File, uri };
    });
    const folderItems: Candidate[] = foundFolders.filter(notTaken).map((uri) => {
@@ -41,12 +41,12 @@ export async function addCard(ctx: FeatureContext, node: Option<Node>): Promise<
    });
    const items = [...fileItems, ...folderItems].sort((a, b) => a.uri.fsPath.localeCompare(b.uri.fsPath, [], { numeric: true }));
    if (!items.length) {
-      ctx.dialogs.info(`Every file and folder next to ${LIBRARY_FILE} is already a card.`);
+      ctx.dialogs.info(`Every file and folder next to ${LIBRARY_FILE} is already a module.`);
       return;
    }
    const picks = await ctx.dialogs.pickMany(
       items,
-      { placeHolder: category.some ? `Files and folders to add to ${category.value.name}` : "Files and folders to add as cards", matchOnDescription: true },
+      { placeHolder: category.some ? `Files and folders to add to ${category.value.name}` : "Files and folders to add as modules", matchOnDescription: true },
    );
    if (!picks.some || !picks.value.length) {
       return;

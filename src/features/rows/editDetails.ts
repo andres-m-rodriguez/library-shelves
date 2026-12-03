@@ -16,7 +16,7 @@ const FOLDER_FIELD_NAMES: Field[] = ["description", "order", "color"];
 
 const FOLDER_FIELDS = ALL_FIELDS.filter((spec) => FOLDER_FIELD_NAMES.includes(spec.field));
 
-const SELECT_FIRST = "Select a category, card, folder or lesson in the Library view first.";
+const SELECT_FIRST = "Select a category, module, folder or item in the Library view first.";
 
 export async function editDetails(ctx: FeatureContext, node: Option<Node>): Promise<void> {
    const target = ctx.selection.first(node);

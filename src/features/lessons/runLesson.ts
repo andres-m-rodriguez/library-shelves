@@ -22,7 +22,7 @@ export function watchTerminal(): vscode.Disposable {
 export function runLesson(ctx: FeatureContext, target: Option<Node | vscode.Uri>): void {
    const uri = uriOf(target);
    if (!uri.some) {
-      ctx.dialogs.info("Open or select a lesson or card file to run.");
+      ctx.dialogs.info("Open or select an item or module file to run.");
       return;
    }
    if (!isRunnable(uri.value.fsPath)) {
