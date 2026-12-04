@@ -9,4 +9,5 @@ export const EXTERNAL_DROP_MIMES = [URI_LIST_MIME, CODE_URI_LIST_MIME, RESOURCE_
 export type DragRef =
    | { kind: "category"; json: string; name: string }
    | { kind: "card"; json: string; key: string }
+   | { kind: "folder"; json: string; cardKey: string; path: string }
    | { kind: "lesson"; json: string; cardKey: string; name: string };

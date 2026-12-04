@@ -71,7 +71,7 @@
   "patternProperties": {
     "^\\$contents:": {
       "$ref": "#/definitions/card",
-      "description": "What sits directly under a category, without a module around it. The key is $contents: followed by the category name. Its items and folders show next to the modules of that category."
+      "description": "What sits directly under a category, without a module around it. The key is $contents: followed by the category name, or just $contents: for what sits outside any category. Its items and folders show next to the modules of that category."
     }
   },
   "additionalProperties": {

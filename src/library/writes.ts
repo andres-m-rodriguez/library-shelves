@@ -3,10 +3,7 @@ import { BACKGROUND_KEY, CATEGORIES_KEY, FILE_TYPES_KEY, GRAPH_KEY, SCHEMA_KEY, 
 import { contentsCategory, isContentsKey, normalizeFolderPath } from "./cardContents";
 import { isCardMeta, isCategoryMeta, openForEdit, type JsonDocument } from "./jsonDocument";
 
-export interface FolderMove {
-   names: Set<string>;
-   folder: string;
-}
+export type FolderValues = Map<string, string>;
 
 export function ensureCardEntry(doc: JsonDocument, cardKey: string): boolean {
    const existing = doc.data()[cardKey];
@@ -16,7 +13,8 @@ export function ensureCardEntry(doc: JsonDocument, cardKey: string): boolean {
    if (existing !== undefined || !isContentsKey(cardKey)) {
       return false;
    }
-   const entry = { category: contentsCategory(cardKey) };
+   const category = contentsCategory(cardKey);
+   const entry = category ? { category } : {};
    doc.set([cardKey], entry);
    return true;
 }
@@ -52,7 +50,7 @@ export function ensureLessonEntry(doc: JsonDocument, cardKey: string, name: stri
    return lessons.length;
 }
 
-export async function writeLessonOrder(jsonUri: vscode.Uri, cardKey: string, orderedNames: string[], move?: FolderMove): Promise<void> {
+export async function writeLessonOrder(jsonUri: vscode.Uri, cardKey: string, orderedNames: string[], folderValues?: FolderValues): Promise<void> {
    const opened = await openForEdit(jsonUri);
    if (!opened) {
       return;
@@ -80,10 +78,11 @@ export async function writeLessonOrder(jsonUri: vscode.Uri, cardKey: string, ord
 
    const lessons = orderedNames.map((name, i) => {
       const lesson: LessonMeta = { ...(pool.get(name) ?? { name }), name, order: i + 1 };
-      if (move && move.names.has(name)) {
+      const folder = folderValues?.get(name);
+      if (folder !== undefined) {
          delete lesson.folder;
-         if (move.folder) {
-            lesson.folder = move.folder;
+         if (folder) {
+            lesson.folder = folder;
          }
       }
       return lesson;

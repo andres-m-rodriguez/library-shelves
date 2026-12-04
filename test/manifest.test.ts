@@ -128,8 +128,8 @@ describe("contributed commands", () => {
       ]);
    });
 
-   test("the version is 0.1.1", () => {
-      assert.equal(manifest.version, "0.1.1");
+   test("the version is 0.1.2", () => {
+      assert.equal(manifest.version, "0.1.2");
    });
 });
 

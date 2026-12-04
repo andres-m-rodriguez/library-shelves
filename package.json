@@ -2,7 +2,7 @@
   "name": "library-shelves",
   "displayName": "Library Shelves",
   "description": "Notes as modules on shelves, with the code files that go with them, from a library.shelf.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "overlord",
   "license": "MIT",
   "repository": {

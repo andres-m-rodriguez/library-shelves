@@ -31,6 +31,9 @@ export class DragRefParser {
       if (ref.kind === "card") {
          return typeof ref.key === "string";
       }
+      if (ref.kind === "folder") {
+         return typeof ref.cardKey === "string" && typeof ref.path === "string";
+      }
       if (ref.kind === "lesson") {
          return typeof ref.cardKey === "string" && typeof ref.name === "string";
       }

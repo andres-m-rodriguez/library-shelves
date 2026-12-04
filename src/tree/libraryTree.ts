@@ -39,20 +39,24 @@ import {
    contentsKey,
    findFolder,
    isContentsKey,
+   isInside,
    isSkippedFolder,
    lessonCount,
    normalizeFolderPath,
    pathKey,
+   residentFolder,
+   rootFolderValue,
    rootLessons,
    scannedDirectories,
    type Claims,
 } from "../library/cardContents";
 import { isDirectory, statOrUndefined, toRelative } from "../library/files";
+import { planFolderMoves, writeFolderMoves } from "../library/folderMoves";
 import { EMPTY_CATALOG } from "../library/icons";
 import { readMapping } from "../library/jsonDocument";
 import { fileTypeMeta, resolvePreview } from "../library/preview";
 import { appliesToChildren, appliesToSelf, formatDay, resolveRow } from "../library/rows";
-import { writeCardOrder, writeCategoryOrder, writeFolderEntries, writeLessonDate, writeLessonOrder, type FolderMove } from "../library/writes";
+import { writeCardOrder, writeCategoryOrder, writeFolderEntries, writeLessonDate, writeLessonOrder, type FolderValues } from "../library/writes";
 import { parsers } from "../parsers";
 import { HoverCards } from "./hoverCards";
 import { nodeId } from "./nodeId";
@@ -61,6 +65,7 @@ export const LIBRARY_SCHEME = "library";
 
 type CategoryRef = Extract<DragRef, { kind: "category" }>;
 type CardRef = Extract<DragRef, { kind: "card" }>;
+type FolderRef = Extract<DragRef, { kind: "folder" }>;
 type LessonRef = Extract<DragRef, { kind: "lesson" }>;
 type RowNode = Extract<Node, { kind: "card" | "lesson" }>;
 
@@ -112,6 +117,7 @@ export class LibraryTree
    cards: Card[] = [];
    categories: Category[] = [];
    uncategorized: Card[] = [];
+   topLevel: Card[] = [];
    days: Day[] = [];
 
    filter: ((node: Node) => boolean) | undefined;
@@ -182,10 +188,8 @@ export class LibraryTree
          for (const [key, meta] of Object.entries(listedCards)) {
             if (isContentsKey(key)) {
                const holder = contentsCard(jsonUri, key, meta);
-               if (holder) {
-                  await buildCardContents(holder, claims);
-                  cards.push(holder);
-               }
+               await buildCardContents(holder, claims);
+               cards.push(holder);
                continue;
             }
             const cardPath = path.resolve(folder, key);
@@ -212,10 +216,12 @@ export class LibraryTree
 
       const categories = new Map<string, Category>();
       const uncategorized: Card[] = [];
+      const topLevel: Card[] = [];
       for (const card of cards) {
          const name = card.meta.category?.trim();
          if (!name) {
-            uncategorized.push(card);
+            const siblings = card.categoryContents ? topLevel : uncategorized;
+            siblings.push(card);
             continue;
          }
          let category = categories.get(name.toLowerCase());
@@ -263,6 +269,7 @@ export class LibraryTree
          return orderA - orderB || a.name.localeCompare(b.name);
       });
       this.uncategorized = uncategorized;
+      this.topLevel = topLevel;
       this.days = [...days.values()].sort((a, b) => b.key.localeCompare(a.key));
       this.decorated.clear();
       this.changed.fire(undefined);
@@ -276,11 +283,16 @@ export class LibraryTree
    private children(node?: Node): Node[] {
       if (!node) {
          switch (this.mode) {
-            case "category":
+            case "category": {
+               const folders = this.topLevel.flatMap((holder) => holder.folders);
+               const lessons = this.topLevel.flatMap(rootLessons);
                return [
                   ...this.categories.map((category): Node => ({ kind: "category", category })),
+                  ...folders.map((folder): Node => ({ kind: "folder", folder })),
                   ...this.uncategorized.map((card): Node => ({ kind: "card", card })),
+                  ...lessons.map((lesson): Node => ({ kind: "lesson", lesson })),
                ];
+            }
             case "day":
                return this.days.map((day): Node => ({ kind: "day", day }));
             case "alphabetical":
@@ -530,6 +542,11 @@ export class LibraryTree
             const card = this.findCard(ref.json, ref.key);
             return card ? { kind: "card", card } : undefined;
          }
+         case "folder": {
+            const card = this.findCard(ref.json, ref.cardKey);
+            const folder = card ? findFolder(card, ref.path) : undefined;
+            return folder ? { kind: "folder", folder } : undefined;
+         }
          case "lesson": {
             const lesson = this.findLesson(ref);
             return lesson ? { kind: "lesson", lesson } : undefined;
@@ -592,6 +609,9 @@ export class LibraryTree
          } else if (node.kind === "card") {
             refs.push({ kind: "card", json: node.card.jsonUri.fsPath, key: node.card.key });
             uris.push(node.card.uri.toString());
+         } else if (node.kind === "folder") {
+            const { folder } = node;
+            refs.push({ kind: "folder", json: folder.card.jsonUri.fsPath, cardKey: folder.card.key, path: folder.path });
          } else if (node.kind === "lesson") {
             const { lesson } = node;
             refs.push({ kind: "lesson", json: lesson.card.jsonUri.fsPath, cardKey: lesson.card.key, name: lesson.meta.name });
@@ -615,7 +635,7 @@ export class LibraryTree
          return;
       }
       const internalRefs = parsers.dragRef.fromTransfer(dataTransfer);
-      const refs = internalRefs ?? [];
+      const refs = this.withoutNested(internalRefs ?? []);
       const external = internalRefs ? [] : await externalUris(dataTransfer);
 
       const categoryRefs = refs.filter((r): r is CategoryRef => r.kind === "category");
@@ -637,6 +657,8 @@ export class LibraryTree
          const category = this.categoryOfCard(card);
          if (category) {
             await this.dropOnCategory(category, refs, []);
+         } else {
+            await this.moveCardsOutside(cardRefs);
          }
          return;
       }
@@ -648,6 +670,91 @@ export class LibraryTree
       const externalDirectories = external.filter((uri) => !externalFiles.includes(uri));
       await this.dropLessons(target, card, refs, externalFiles);
       await this.dropDirectories(target, card, externalDirectories);
+      await this.dropFolders(target, card, refs);
+   }
+
+   private withoutNested(refs: DragRef[]): DragRef[] {
+      const folderRefs = refs.filter((r): r is FolderRef => r.kind === "folder");
+      const movesWithFolder = (json: string, cardKey: string, folderPath: string): boolean =>
+         folderRefs.some((r) => r.json === json && r.cardKey === cardKey && isInside(folderPath, r.path));
+      return refs.filter((ref) => {
+         if (ref.kind === "folder") {
+            const cut = ref.path.lastIndexOf("/");
+            return cut < 0 || !movesWithFolder(ref.json, ref.cardKey, ref.path.slice(0, cut));
+         }
+         if (ref.kind === "lesson") {
+            const lesson = this.findLesson(ref);
+            return !lesson || !movesWithFolder(ref.json, ref.cardKey, lesson.folderPath);
+         }
+         return true;
+      });
+   }
+
+   private async dropFolders(target: Node, card: Card, refs: DragRef[]): Promise<void> {
+      const folders: LessonFolder[] = [];
+      for (const ref of refs) {
+         const owner = ref.kind === "folder" ? this.findCard(ref.json, ref.cardKey) : undefined;
+         const folder = owner && ref.kind === "folder" ? findFolder(owner, ref.path) : undefined;
+         if (folder) {
+            folders.push(folder);
+         }
+      }
+      const destination = destinationOf(target, card);
+      const plan = planFolderMoves(folders, card, destination.path);
+      if (plan.problems.length) {
+         vscode.window.showWarningMessage(plan.problems.join(" "));
+      }
+      if (plan.transfers.length) {
+         await writeFolderMoves(card.jsonUri, plan.transfers);
+      }
+   }
+
+   private async moveOutside(refs: DragRef[]): Promise<void> {
+      if (this.mode !== "category") {
+         return;
+      }
+      const categoryRefs = refs.filter((r): r is CategoryRef => r.kind === "category");
+      if (categoryRefs.length) {
+         await this.moveCategoriesLast(categoryRefs);
+         return;
+      }
+      const cardRefs = refs.filter((r): r is CardRef => r.kind === "card");
+      await this.moveCardsOutside(cardRefs);
+      const contentRefs = refs.filter((r) => r.kind === "lesson" || r.kind === "folder");
+      for (const json of new Set(contentRefs.map((r) => r.json))) {
+         const own = contentRefs.filter((r) => r.json === json);
+         const holder = this.topLevelOf(json);
+         const target: Node = { kind: "card", card: holder };
+         await this.dropLessons(target, holder, own, []);
+         await this.dropFolders(target, holder, own);
+      }
+   }
+
+   private topLevelOf(json: string): Card {
+      const existing = this.topLevel.find((holder) => holder.jsonUri.fsPath === json);
+      const jsonUri = vscode.Uri.file(json);
+      return existing ?? contentsCard(jsonUri, contentsKey(""), {});
+   }
+
+   private async moveCategoriesLast(refs: CategoryRef[]): Promise<void> {
+      for (const json of new Set(refs.map((r) => r.json))) {
+         const siblings = this.categories.filter((c) => c.jsonUri.fsPath === json);
+         const moving = siblings.filter((c) => refs.some((r) => r.json === json && r.name === c.name));
+         const staying = siblings.filter((c) => !moving.includes(c));
+         const ordered = [...staying, ...moving].map((c) => c.name);
+         const jsonUri = vscode.Uri.file(json);
+         await writeCategoryOrder(jsonUri, ordered);
+      }
+   }
+
+   private async moveCardsOutside(refs: CardRef[]): Promise<void> {
+      for (const json of new Set(refs.map((r) => r.json))) {
+         const moving = refs.filter((r) => r.json === json).map((r) => r.key);
+         const siblings = this.uncategorized.filter((c) => c.jsonUri.fsPath === json).map((c) => c.key);
+         const staying = siblings.filter((key) => !moving.includes(key));
+         const jsonUri = vscode.Uri.file(json);
+         await writeCardOrder(jsonUri, undefined, [...staying, ...moving]);
+      }
    }
 
    private async dropOnDay(day: Day, refs: DragRef[], external: vscode.Uri[]): Promise<void> {
@@ -679,6 +786,7 @@ export class LibraryTree
    private async dropOnEmptySpace(dataTransfer: vscode.DataTransfer): Promise<void> {
       const internalRefs = parsers.dragRef.fromTransfer(dataTransfer);
       if (internalRefs) {
+         await this.moveOutside(this.withoutNested(internalRefs));
          return;
       }
       const external = await externalUris(dataTransfer);
@@ -767,6 +875,9 @@ export class LibraryTree
       const hasLessons = refs.some((r) => r.kind === "lesson");
       if (hasLessons && category.contents) {
          await this.dropLessons(target, category.contents, refs, []);
+      }
+      if (category.contents) {
+         await this.dropFolders(target, category.contents, refs);
       }
       const hasCards = refs.some((r) => r.kind === "card");
       if (hasCards || external.length) {
@@ -882,7 +993,8 @@ export class LibraryTree
       }
 
       const destination = destinationOf(target, card);
-      const blocked = destination.physical ? dropped.filter((m) => m.folderPath !== destination.path) : [];
+      const isResident = (m: MovingLesson): boolean => residentFolder(card, m.uri)?.path === destination.path;
+      const blocked = destination.physical ? dropped.filter((m) => m.folderPath !== destination.path && !isResident(m)) : [];
       if (blocked.length) {
          const names = blocked.map((m) => path.basename(m.name)).join(", ");
          vscode.window.showWarningMessage(
@@ -911,9 +1023,12 @@ export class LibraryTree
          ...remaining.slice(index).map((l) => l.meta.name),
       ];
       const changingFolder = moving.filter((m) => m.folderPath !== destination.path);
-      const names = new Set(changingFolder.map((m) => m.name));
-      const move: FolderMove = { names, folder: destination.path };
-      await writeLessonOrder(card.jsonUri, card.key, ordered, move);
+      const folderValues: FolderValues = new Map();
+      for (const m of changingFolder) {
+         const virtualPath = destination.path || rootFolderValue(card, m.uri);
+         folderValues.set(m.name, destination.physical ? "" : virtualPath);
+      }
+      await writeLessonOrder(card.jsonUri, card.key, ordered, folderValues);
    }
 
    private findCard(json: string, key: string): Card | undefined {
@@ -941,19 +1056,16 @@ export class LibraryTree
    }
 }
 
-function contentsCard(jsonUri: vscode.Uri, key: string, meta: CardMeta): Card | undefined {
+function contentsCard(jsonUri: vscode.Uri, key: string, meta: CardMeta): Card {
    const named = meta.category?.trim();
    const category = named ? named : contentsCategory(key);
-   if (!category) {
-      return undefined;
-   }
    return {
       uri: jsonUri,
-      name: category,
+      name: category || "The library",
       exists: true,
       isFolder: false,
       day: dayKey(0),
-      meta: { ...meta, category },
+      meta: category ? { ...meta, category } : meta,
       lessons: [],
       folders: [],
       jsonUri,

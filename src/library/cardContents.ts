@@ -4,6 +4,7 @@ import { CONTENTS_PREFIX, isLibraryFile, type Card, type Category, type Lesson, 
 import { dayKey } from "../dates";
 import { statOrUndefined, toRelative } from "./files";
 
+export const ROOT_FOLDER = "/";
 export const SKIPPED_FOLDERS = new Set(["node_modules", "bin", "obj", ".git"]);
 
 export interface Claims {
@@ -80,6 +81,15 @@ export function allFolders(card: Card): LessonFolder[] {
 export function findFolder(card: Card, folderPath: string): LessonFolder | undefined {
    const wanted = folderPath.toLowerCase();
    return allFolders(card).find((folder) => folder.path.toLowerCase() === wanted);
+}
+
+export function residentFolder(card: Card, file: vscode.Uri): LessonFolder | undefined {
+   const parentKey = pathKey(path.dirname(file.fsPath));
+   return allFolders(card).find((folder) => folder.physical && folder.uri !== undefined && pathKey(folder.uri.fsPath) === parentKey);
+}
+
+export function rootFolderValue(card: Card, file: vscode.Uri): string {
+   return residentFolder(card, file) ? ROOT_FOLDER : "";
 }
 
 export function rootLessons(card: Card): Lesson[] {
@@ -218,7 +228,9 @@ export async function buildCardContents(card: Card, claims: Claims): Promise<voi
       const parentKey = pathKey(path.dirname(uri.fsPath));
       const scannedPath = builder.directories.get(parentKey);
       const explicit = normalizeFolderPath(meta.folder ?? "");
-      const folderPath = explicit ? builder.ensure(explicit).path : scannedPath ?? "";
+      const atRoot = meta.folder?.trim() === ROOT_FOLDER;
+      const inherited = atRoot ? "" : scannedPath ?? "";
+      const folderPath = explicit ? builder.ensure(explicit).path : inherited;
       const day = meta.date ?? dayKey(stat?.mtime ?? 0);
       const discovered = scannedPath !== undefined && !!stat;
       lessons.push({ uri, exists: !!stat, listed: true, discovered, folderPath, meta, card, day });

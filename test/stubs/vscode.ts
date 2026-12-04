@@ -317,3 +317,11 @@ export const commands = {
       return new Disposable(() => undefined);
    },
 };
+
+export class DataTransferItem {
+   constructor(readonly value: unknown) {}
+
+   async asString(): Promise<string> {
+      return String(this.value);
+   }
+}

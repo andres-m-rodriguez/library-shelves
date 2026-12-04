@@ -57,7 +57,7 @@ A category can hold items and folders directly, with no module around them. They
 }
 ```
 
-Right-click a category and open New for Item, Add Existing Files as Items and Folder, or drag an item onto the category. The entry is written for you. Under the category the folders come first, then the modules, then the items.
+Right-click a category and open New for Item, Add Existing Files as Items and Folder, or drag an item onto the category. The entry is written for you. Items and folders outside any category live in an entry named `$contents:` with nothing after it. Under the category the folders come first, then the modules, then the items.
 
 A schema is registered for every library file, so when you edit it as text you get completion, hover help and validation. Category names are checked against `$categories` and a quick fix declares any that are missing.
 
@@ -73,7 +73,7 @@ A schema is registered for every library file, so when you edit it as text you g
 - Ctrl+Enter opens the selection to the side, Ctrl+F5 runs the selected item, Shift+Alt+C copies its path and Ctrl+Alt+F opens the filter.
 - A `.cs` module runs like an item: the play button and Run Item are there for it as well.
 - Right-click a module for New, then Folder, and for Show Item Graph, and an item for Move to Folder and Dependencies. See [Folders](#folders) and [Dependencies and the graph](#dependencies-and-the-graph).
-- Drag to reorder items within a module or modules within a category. Drag an item onto a folder to move it there. Drag onto a module or category to move. Drag files and folders in from the Explorer to add them: onto a category or empty space a folder becomes a module, onto a module or virtual folder it becomes a folder on disk inside it. Files become modules the same way, or items when dropped on a module, folder or item, and an item dropped on a day in the Day view takes that date. This works for files from the Explorer, editor tabs, search results and your system file manager.
+- Drag to reorder items within a module or modules within a category. Drag an item or a folder onto a folder, module or category to move it there; a folder takes everything in it along. Drop a module, folder or item on the empty space below the rows to take it out of its category. Drag files and folders in from the Explorer to add them: onto a category or empty space a folder becomes a module, onto a module or virtual folder it becomes a folder on disk inside it. Files become modules the same way, or items when dropped on a module, folder or item, and an item dropped on a day in the Day view takes that date. This works for files from the Explorer, editor tabs, search results and your system file manager.
 - Sort by category, by day written, or alphabetically with Sort By in the ... menu of the title bar. The same menu has Check Library for Problems (categories that are not declared, listed files that are missing), Open Library File (the file as text), Collapse All and Refresh.
 - Rows show the file name by default, with the title and description next to it. See [Rows](#rows) to change what a row shows.
 - Filter with the filter button in the title bar. Type to narrow the view as you go, or pick a color, tag or category from the list. Active terms show as rows you can remove one by one. The view subtitle shows what is active.

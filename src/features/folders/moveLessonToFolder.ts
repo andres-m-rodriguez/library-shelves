@@ -1,7 +1,7 @@
 import type * as vscode from "vscode";
 import type { Card, Node } from "../../contracts";
 import type { FeatureContext } from "../../extension";
-import { allFolders, normalizeFolderPath } from "../../library/cardContents";
+import { allFolders, normalizeFolderPath, rootFolderValue } from "../../library/cardContents";
 import { none, some, type Option } from "../../option";
 import { plural } from "../../services";
 import { setLessonFolder, validateFolderName } from "./folderWrites";
@@ -23,10 +23,12 @@ export async function moveLessonToFolder(ctx: FeatureContext, node: Option<Node>
    if (!destination.some) {
       return;
    }
-   const names = lessons.map((lesson) => lesson.meta.name);
    let moved = 0;
    await ctx.library.edit(card.jsonUri, (doc) => {
-      moved = setLessonFolder(doc, card.key, names, destination.value);
+      for (const lesson of lessons) {
+         const folder = destination.value || rootFolderValue(card, lesson.uri);
+         moved += setLessonFolder(doc, card.key, [lesson.meta.name], folder);
+      }
    });
    const where = destination.value || card.name;
    ctx.dialogs.status(`moved ${plural(moved, "item")} to ${where}`);

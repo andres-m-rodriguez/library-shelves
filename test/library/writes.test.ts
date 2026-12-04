@@ -113,7 +113,7 @@ describe("writeLessonOrder", () => {
 
    test("moves the named lessons into a folder and leaves the others where they are", async () => {
       seedLibrary({ "MyCard.md": { lessons: [{ name: "a.cs", folder: "Old" }, { name: "b.cs", folder: "Old" }] } });
-      const move = { names: new Set(["a.cs"]), folder: "Lessons" };
+      const move = new Map([["a.cs", "Lessons"]]);
       await writeLessonOrder(JSON_URI, "MyCard.md", ["a.cs", "b.cs"], move);
       assert.deepEqual(written()["MyCard.md"].lessons, [
          { name: "a.cs", folder: "Lessons", order: 1 },
@@ -123,7 +123,7 @@ describe("writeLessonOrder", () => {
 
    test("an empty folder in the move takes the lesson out of its folder", async () => {
       seedLibrary({ "MyCard.md": { lessons: [{ name: "a.cs", folder: "Old" }] } });
-      const move = { names: new Set(["a.cs"]), folder: "" };
+      const move = new Map([["a.cs", ""]]);
       await writeLessonOrder(JSON_URI, "MyCard.md", ["a.cs"], move);
       assert.deepEqual(written()["MyCard.md"].lessons, [{ name: "a.cs", order: 1 }]);
    });
